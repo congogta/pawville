@@ -59,6 +59,17 @@
     { k: 'rock', x: 900, y: 560, r: 12 }, { k: 'rock', x: 2950, y: 1250, r: 10 }, { k: 'rock', x: 60, y: 2000, r: 14 }, { k: 'rock', x: 1900, y: 1960, r: 9 },
     { k: 'flowers', x: 1500, y: 1260, n: 8 }, { k: 'flowers', x: 2580, y: 1200, n: 6 }, { k: 'flowers', x: 470, y: 1280, n: 7 },
   ];
+  // white picket fences in front of houses, with a gate gap at the path
+  const FENCES = [];
+  BUILDINGS.forEach((b, i) => {
+    if (b.type !== 'house' && b.type !== 'home' && b.type !== 'realty') return;
+    const fy = b.y + b.h + 74, cx = b.x + b.w / 2, x0 = b.x - 34, x1 = b.x + b.w + 34;
+    if (ROADS.some(r => r[2] > r[3] && fy > r[1] - 34 && fy < r[1] + r[3] + 34)) return;
+    FENCES.push([x0, fy, cx - 30 - x0], [cx + 30, fy, x1 - cx - 30]);
+    DECOR.push({ k: 'bowl', x: b.x + b.w + 14, y: b.y + b.h + 40 });
+    if (i % 2) DECOR.push({ k: 'ball', x: b.x - 10, y: b.y + b.h + 46 });
+  });
+  for (const [x, y, w] of FENCES) DECOR.push({ k: 'fence', x, y, w });
   BUILDINGS.forEach((b, i) => {
     if (b.type === 'house' || b.type === 'home') DECOR.push({ k: 'mailbox', x: b.x + b.w / 2 - 42, y: b.y + b.h + 36, c: ['#e2574c', '#5a8fd6', '#5aa469', '#ffc94d'][i % 4] });
   });
@@ -226,13 +237,15 @@
   const DAY_LENGTH = 600; // seconds for a full day and night
   const NIGHT_START = 0.68; // fraction of the day when night begins
 
-  const PAW = { W, H, ROADS, BUILDINGS, TREES, LAMPS, PATHS, DECOR, WEATHER, WEATHER_ODDS, TOOLS, SPECIES, WEATHER_LINES, BREEDS, HOMES, SHOP, MAX_MONEY, DAY_LENGTH, NIGHT_START };
+  const PAW = { W, H, ROADS, BUILDINGS, TREES, LAMPS, PATHS, DECOR, FENCES, WEATHER, WEATHER_ODDS, TOOLS, SPECIES, WEATHER_LINES, BREEDS, HOMES, SHOP, MAX_MONEY, DAY_LENGTH, NIGHT_START };
 
   PAW.blocked = function (x, y, r, flying) {
     if (x < r || y < r || x > W - r || y > H - r) return true;
     if (flying) return false;
     for (const b of BUILDINGS)
       if (x > b.x - r && x < b.x + b.w + r && y > b.y - r && y < b.y + b.h + r) return true;
+    for (const [fx, fy, fw] of FENCES)
+      if (x > fx - 4 && x < fx + fw + 4 && y > fy - 10 && y < fy + 4) return true;
     return false;
   };
   PAW.isNight = t => ((t / DAY_LENGTH) % 1) >= NIGHT_START;

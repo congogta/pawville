@@ -18,6 +18,8 @@ Friends can play together in private rooms with text chat, emotes and Whereby vi
 - **Weather:** changes by itself every 2 to 4 minutes, the same for everyone in a room. Wind makes everyone (kids and pets) 15% faster. Rain is 15% slower, thunderstorms 25% slower and snow 30% slower. Tap the weather to see what it does and when it changes next.
 - **Fruit:** pick apples and oranges from trees and sell them.
 - **Dog poop:** scoop it for XP.
+- **Goals:** a goal card under your name (like "Catch 3 pets" or "Care for pets 3 times") pays a small bonus when you finish it, then gives you the next one.
+- **Sound:** small sound effects for catching, caring, picking and scooping. Turn them off with the speaker button.
 - **Neighbors:** computer-controlled neighbor kids wander around and chat.
 - **Multiplayer:** the public Town room, or private rooms with a code. Chat is filtered for kids: swear words, links, phone numbers and emails are removed.
 - **Video:** Whereby video chat works in private rooms only.

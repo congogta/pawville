@@ -13,7 +13,7 @@ const fresh = () => ({
   v: 1, name: '', look: { skin: '#f1c27d', hair: '#4a2f1b', shirt: '#3a7bd5', pants: '#2b3a55', style: 'short' },
   money: 0, xp: 0, homes: ['studio'], activeHome: 'studio', pets: [], nextPet: 1,
   inv: { meals: 3, washes: 3, treats: 0, collars: 0 }, perms: {}, decor: {}, fruit: { apple: 0, orange: 0 },
-  stats: { caught: 0, scooped: 0, picked: 0, earned: 0, bestStreak: 0 }, weather: 'sunny',
+  stats: { caught: 0, scooped: 0, picked: 0, earned: 0, bestStreak: 0 }, weather: 'sunny', quest: { i: 0, p: 0 }, sound: true,
   lastSeen: Date.now(), room: 'TOWN', trees: {}, jo: { fed: 0, washed: 0, played: 0 },
 });
 function load() {
@@ -90,14 +90,14 @@ function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   VW = innerWidth; VH = innerHeight;
   cv.width = VW * DPR; cv.height = VH * DPR;
-  ZOOM = clamp(Math.min(VW, VH) / 720, 0.62, 1.15);
+  ZOOM = clamp(Math.min(VW, VH) / 520, 0.8, 1.75);
   dark.width = cv.width; dark.height = cv.height;
 }
 const dark = document.createElement('canvas'), dctx = dark.getContext('2d');
 addEventListener('resize', resize); resize();
 
 // ================= World state =================
-const me = { x: 420, y: 1190, dir: 1, walk: 0, moving: false, tx: null, ty: null, bubble: null, bubbleT: 0, emote: null, emoteT: 0 };
+const me = { x: 400, y: 1265, dir: 1, walk: 0, moving: false, tx: null, ty: null, bubble: null, bubbleT: 0, emote: null, emoteT: 0 };
 const animals = new Map(), others = new Map(), poops = new Map();
 let myId = 0, roomCode = 'TOWN', inLobby = true, videoOK = false;
 let clockBase = 0, clockAt = performance.now(), connected = false;
@@ -153,7 +153,7 @@ function onMsg(m) {
       if (m.room !== roomCode) closeVideo();
       myId = m.id; roomCode = m.room; firstTick = true; inLobby = m.lobby; videoOK = m.video; S.room = m.room;
       others.clear(); poops.clear(); animals.clear();
-      for (const p of m.players) if (p.id !== myId) others.set(p.id, { ...p, x: 420, y: 1190, dx: 420, dy: 1190, dir: 1, walk: 0 });
+      for (const p of m.players) if (p.id !== myId) others.set(p.id, { ...p, x: 400, y: 1265, dx: 400, dy: 1265, dir: 1, walk: 0 });
       for (const p of m.poops) poops.set(p.id, p);
       log(null, inLobby ? 'You are in Town, the public room. Make a private room in Friends to play with just your friends.' : `You joined private room ${m.room}.`);
       $('videoBtn').classList.toggle('off', inLobby);
@@ -178,7 +178,7 @@ function onMsg(m) {
       }
       break;
     }
-    case 'joined': others.set(m.player.id, { ...m.player, x: 420, y: 1190, dx: 420, dy: 1190, dir: 1, walk: 0 }); log(null, `${m.player.name} joined.`); refreshRoomPanel(); break;
+    case 'joined': others.set(m.player.id, { ...m.player, x: 400, y: 1265, dx: 400, dy: 1265, dir: 1, walk: 0 }); log(null, `${m.player.name} joined.`); refreshRoomPanel(); break;
     case 'left': { const o = others.get(m.id); if (o) log(null, `${o.name} left.`); others.delete(m.id); refreshRoomPanel(); break; }
     case 'look': { const o = others.get(m.player.id); if (o) Object.assign(o, m.player); break; }
     case 'chat': {
@@ -199,7 +199,7 @@ function onMsg(m) {
     case 'poop': poops.set(m.p.id, m.p); break;
     case 'scooped':
       poops.delete(m.id);
-      if (m.mine) { S.stats.scooped++; addXP(10); addMoney(1); float(me.x, me.y - 50, '+10 XP'); }
+      if (m.mine) { quest('scoop', 1); sfx('scoop'); S.stats.scooped++; addXP(10); addMoney(1); float(me.x, me.y - 50, '+10 XP'); }
       break;
   }
 }
@@ -225,7 +225,7 @@ function onCaught(m) {
   S.stats.bestStreak = Math.max(S.stats.bestStreak, streak);
   const mult = 1 + Math.min(streak - 1, 10) * 0.1;
   const pay = Math.round(br.pay * mult * (1 + 0.02 * (level() - 1)) * (br.night ? 1.5 : 1) * (1 + P.TOOLS[toolOf()].bonus));
-  S.stats.caught++;
+  S.stats.caught++; quest('catch', 1); quest('streak', 0, streak); sfx('catch');
   addMoney(pay); addXP(5);
   float(me.x, me.y - 60, `+$${pay}`);
   me.bubble = `${sp.sound} ${rnd(sp.caught)}`; me.bubbleT = 3;
@@ -328,7 +328,7 @@ const treeReady = t => Date.now() >= (S.trees[t.id] || 0);
 function pick(t) {
   if (!treeReady(t)) { toast('No fruit yet. It grows back in a minute.'); return; }
   S.trees[t.id] = Date.now() + 60000;
-  S.fruit[t.fruit]++; S.stats.picked++; addXP(1);
+  S.fruit[t.fruit]++; S.stats.picked++; addXP(1); quest('fruit', 1); sfx('pick');
   float(t.x, t.y - 60, `+1 ${t.fruit}`);
   toast(`You picked an ${t.fruit}! Sell fruit at the Pet Shop.`);
 }
@@ -418,8 +418,9 @@ function update(dt) {
 
   // action button label
   const [label] = context();
-  const ab = $('actionBtn');
-  if (ab.textContent !== label) ab.textContent = label;
+  const ab = $('actionBtn'), al = $('actionLabel');
+  if (al.textContent !== label) al.textContent = label;
+  if (me.moving && !hintGone) { movedFor += dt; if (movedFor > 2.5) { hintGone = true; $('hint').classList.add('gone'); } }
   ab.classList.toggle('dim', label === 'Catch' && !nearestAnimal());
   updateWeather(dt);
 }
@@ -498,12 +499,19 @@ function drawKid(x, y, look, dir, walk, moving, name, mine, extra) {
 
 function drawAnimal(a, t, night) {
   const br = P.BREEDS[a.b], x = a.dx, y = a.dy;
-  A.drawAnimal(ctx, x, y, br, a.dir || 1, a.moving, (a.t || 0) + a.id, { flee: a.flee, nightEyes: night && br.night, scale: 1.3 });
+  A.drawAnimal(ctx, x, y, br, a.dir || 1, a.moving, (a.t || 0) + a.id, { flee: a.flee, nightEyes: night && br.night, scale: 1.3, collar: ['#ff7a59', '#5a8fd6', '#5aa469', '#9c7ad8', '#e2789a'][a.id % 5] });
   if (br.rare) { const s = Math.sin(t * 4 + a.id) * 0.5 + 0.5; ctx.fillStyle = `rgba(255,216,74,${0.5 + s * 0.5})`; ctx.strokeStyle = A.OUT; ctx.lineWidth = 1.5; star(x - 20, y - (br.species === 'bird' ? 78 : 50), 5 + s * 2); ctx.stroke(); }
   if (a.flee && a.moving) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; const d = a.dir || 1; ctx.beginPath(); ctx.moveTo(x - d * 22, y - 14); ctx.lineTo(x - d * 32, y - 14); ctx.moveTo(x - d * 24, y - 7); ctx.lineTo(x - d * 36, y - 7); ctx.stroke(); }
 }
 function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr2 = i % 2 ? r * 0.4 : r; ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } ctx.fill(); }
 
+function excl(x, y, text) {
+  ctx.font = '800 15px Fredoka, sans-serif'; ctx.textAlign = 'center';
+  const w = text === '!' ? 26 : 38;
+  A.RRp(ctx, x - w / 2, y - 30, w, 26, 12); ctx.moveTo(x - 5, y - 4.5); ctx.lineTo(x, y + 3); ctx.lineTo(x + 5, y - 4.5);
+  ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = A.OUT; ctx.stroke(); ctx.fillStyle = '#fffdf6'; ctx.fillRect(x - 4, y - 7, 8, 4);
+  ctx.fillStyle = text === '!' ? '#e2574c' : A.OUT; ctx.fillText(text, x, y - 11);
+}
 function bubble(x, y, text) {
   ctx.font = '600 13px Fredoka, sans-serif'; ctx.textAlign = 'center';
   const words = text.split(' '), lines = []; let cur = '';
@@ -635,10 +643,13 @@ function frame(now) {
   for (const a of animals.values()) if (vis(a.dx, a.dy)) list.push([a.dy, () => drawAnimal(a, t, night)]);
   for (const k of npcs) if (vis(k.x, k.y)) list.push([k.y, () => drawKid(k.x, k.y, k.look, k.dir, k.walk, k.wait <= 0, k.name, false)]);
   for (const o of others.values()) if (vis(o.dx, o.dy)) list.push([o.dy, () => drawKid(o.dx, o.dy, o.look, o.dir, o.walk, o.moving, `${o.name} Lv${o.level}`, false, o)]);
-  if (started) list.push([me.y, () => drawKid(me.x, me.y, S.look, me.dir, me.walk, me.moving, S.name || 'You', true, me)]);
+  if (started) list.push([me.y, () => { ctx.beginPath(); ctx.ellipse(me.x, me.y + 2, 30, 11, 0, 0, 6.283); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(); drawKid(me.x, me.y, S.look, me.dir, me.walk, me.moving, S.name || 'You', true, me); }]);
   list.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
   // catch range ring
   if (started && [...animals.values()].some(a => Math.hypot(a.dx - me.x, a.dy - me.y) < reach() * 1.8)) { ctx.strokeStyle = 'rgba(255,111,89,.7)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.ellipse(me.x, me.y, reach(), reach() * 0.6, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); }
+  if (started) { const b2 = Math.sin(t * 4) * 4; ctx.fillStyle = '#ffc94d'; ctx.strokeStyle = A.OUT; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(me.x - 11, me.y - 124 + b2); ctx.lineTo(me.x + 11, me.y - 124 + b2); ctx.lineTo(me.x, me.y - 110 + b2); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  for (const a of animals.values()) if (a.flee && a.moving && vis(a.dx, a.dy) && !(a.bubbleT > 0)) excl(a.dx + 12, a.dy - (P.BREEDS[a.b].species === 'bird' ? 84 : 58), '!');
+  for (const k of npcs) if (!(k.bubbleT > 0) && k.talkIn < 6 && vis(k.x, k.y)) excl(k.x, k.y - 100, '...');
   if (me.tx != null) { ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(me.tx, me.ty, 12, 6, 0, 0, 6.283); ctx.stroke(); }
   // bubbles on top
   for (const a of animals.values()) if (a.bubbleT > 0 && vis(a.dx, a.dy)) bubble(a.dx, a.dy - (P.BREEDS[a.b].species === 'bird' ? 80 : 52), a.bubble);
@@ -683,8 +694,90 @@ function hud() {
   $('weatherName').textContent = WEATHERS.find(w => w[0] === S.weather)[1];
   $('weatherIco').innerHTML = WICO[S.weather];
   const m = streak > 1 ? 1 + Math.min(streak - 1, 10) * 0.1 : 0;
-  $('streakPill').hidden = !m; if (m) $('streak').textContent = `${streak} in a row x${m.toFixed(1)}`;
+  $('streakPill').hidden = !m; if (m) $('streak').textContent = `Streak: ${streak} in a row x${m.toFixed(1)}`;
+  $('pname').textContent = S.name || 'You';
+  $('locName').textContent = inLobby ? 'Pawville' : `Room ${roomCode}`;
+  const q = QUESTS[S.quest.i % QUESTS.length];
+  $('questText').textContent = q.text; $('questNum').textContent = `${Math.min(S.quest.p, q.n)}/${q.n}`;
+  $('questBar').style.width = Math.min(100, S.quest.p / q.n * 100) + '%';
+  const lookKey = JSON.stringify(S.look);
+  if (lookKey !== portraitKey) { portraitKey = lookKey; drawPortrait(); }
 }
+let portraitKey = '';
+function drawPortrait() {
+  const cv = $('portrait'), w = cv.clientWidth || 66; cv.width = cv.height = w * 2;
+  const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0);
+  c.save(); c.translate(w / 2, w * 1.62); const k = w / 52; c.scale(k, k); A.drawKid(c, 0, 0, S.look, 1, 0, false, 0, {}); c.restore();
+}
+
+// ---- goals (shown under your profile) ----
+const QUESTS = [
+  { id: 'catch', text: 'Catch 3 pets', n: 3, reward: 20 }, { id: 'care', text: 'Care for pets 3 times', n: 3, reward: 20 },
+  { id: 'fruit', text: 'Pick 4 fruit', n: 4, reward: 12 }, { id: 'scoop', text: 'Scoop 2 poops', n: 2, reward: 15 },
+  { id: 'streak', text: 'Catch 3 pets in a row', n: 3, reward: 30 }, { id: 'catch', text: 'Catch 8 pets', n: 8, reward: 45 },
+  { id: 'care', text: 'Care for pets 6 times', n: 6, reward: 40 }, { id: 'fruit', text: 'Pick 8 fruit', n: 8, reward: 25 },
+];
+function quest(kind, add, setTo) {
+  const q = QUESTS[S.quest.i % QUESTS.length];
+  if (q.id !== kind) return;
+  S.quest.p = setTo != null ? Math.max(S.quest.p, setTo) : S.quest.p + add;
+  if (S.quest.p >= q.n) {
+    S.quest = { i: S.quest.i + 1, p: 0 };
+    addMoney(q.reward); sfx('quest');
+    setTimeout(() => toast(`Goal done: ${q.text}! +$${q.reward}`), 1600);
+    $('quest').classList.add('done'); setTimeout(() => $('quest').classList.remove('done'), 1500);
+  }
+  hud();
+}
+
+// ---- little sound effects (made with Web Audio, no files) ----
+let actx = null;
+function sfx(kind) {
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = { catch: [660, 880, 1320], coin: [988, 1319], pick: [520, 780], scoop: [300, 220], quest: [523, 659, 784, 1047] }[kind] || [600];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * 0.08;
+      o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      o.start(t0); o.stop(t0 + 0.2);
+    });
+  } catch (e) {}
+}
+$('soundBtn').addEventListener('click', () => { S.sound = !S.sound; $('soundBtn').classList.toggle('off', !S.sound); $('soundBtn').setAttribute('aria-label', S.sound ? 'Sound on' : 'Sound off'); save(); if (S.sound) sfx('coin'); });
+$('soundBtn').classList.toggle('off', !S.sound);
+let hintGone = false, movedFor = 0;
+
+// ---- picture icons for the right-hand buttons ----
+function paintMenuIcons() {
+  document.querySelectorAll('#menu canvas[data-icon]').forEach(cv => {
+    const w = cv.clientWidth || 76; cv.width = cv.height = w * 2;
+    const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0);
+    const k = w / 76, m = w / 2;
+    c.save(); c.translate(m, m); c.scale(k, k); c.translate(-38, -38);
+    switch (cv.dataset.icon) {
+      case 'pets': A.drawAnimal(c, 34, 62, P.BREEDS.find(b => b.name === 'Corgi'), 1, false, 0, { scale: 1.75, collar: '#5a8fd6' }); break;
+      case 'homes': { const b = HOME_PICS.town, spr = A.buildingSprite(b), sw2 = b.w + 100, sh2 = b.h + 120, kk = 66 / sw2; c.drawImage(spr.cv, 38 - sw2 * kk / 2, 74 - sh2 * kk, sw2 * kk, sh2 * kk); break; }
+      case 'shop': {
+        A.RR(c, 14, 36, 48, 28, 8, '#c98a52', 2.4);
+        c.beginPath(); c.arc(38, 38, 20, Math.PI, 0); c.lineWidth = 7; c.strokeStyle = A.OUT; c.stroke(); c.lineWidth = 3.5; c.strokeStyle = '#c98a52'; c.stroke();
+        [[24, 34, '#e8453c'], [38, 30, '#ff9a1f'], [52, 34, '#e8453c'], [31, 26, '#9be07a']].forEach(([x, y, col]) => A.Ci(c, x, y, 8, col, 2));
+        for (let i = 0; i < 3; i++) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(18, 44 + i * 7, 40, 2.5); }
+        break;
+      }
+      case 'friends':
+        A.drawKid(c, 26, 76, { skin: '#c68642', hair: '#0e0e0e', shirt: '#ff7a59', pants: '#3b4a6a', style: 'curly' }, 1, 0, false, 0, {});
+        A.drawKid(c, 52, 78, { skin: '#ffdbac', hair: '#e2574c', shirt: '#5a8fd6', pants: '#2b3a55', style: 'cap' }, -1, 0, false, 0, {});
+        break;
+      case 'video':
+        A.RR(c, 12, 24, 38, 30, 8, '#9c7ad8', 2.6); A.poly(c, [[50, 34], [64, 26], [64, 52], [50, 44]], '#7a58b8', 2.6); A.Ci(c, 31, 39, 8, '#fff', 2); A.Ci(c, 31, 39, 4, '#3b2a20', 0);
+        break;
+    }
+    c.restore();
+  });
+}
+addEventListener('resize', () => { paintMenuIcons(); portraitKey = ''; hud(); });
 let toastT;
 function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
 function log(name, text) {
@@ -700,13 +793,14 @@ $('chatForm').addEventListener('submit', e => {
   send({ t: 'chat', text: v }); i.value = ''; i.blur();
 });
 $('emotes').innerHTML = Object.entries(EMOJI).map(([k, v]) => `<button data-e="${k}" title="${k}" aria-label="${k} emote">${v}</button>`).join('');
-$('emotes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { send({ t: 'emote', e: b.dataset.e }); } });
-$('chatToggle').addEventListener('click', () => $('chat').classList.toggle('open'));
+$('emotes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { send({ t: 'emote', e: b.dataset.e }); $('emotes').hidden = true; } });
+$('emoteToggle').addEventListener('click', () => { $('emotes').hidden = !$('emotes').hidden; });
+$('chatToggle').addEventListener('click', () => { const o = $('chat').classList.toggle('open'); if (o) $('chatInput').focus(); });
 
 // ================= Panels =================
 let panelOpen = null, homeView = null;
 const body = $('panelBody');
-document.querySelectorAll('#menu [data-panel]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.panel)));
+document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPanel(b.dataset.panel); }));
 $('closePanel').addEventListener('click', closePanel);
 $('panel').addEventListener('pointerdown', e => { if (e.target.id === 'panel') closePanel(); });
 function closePanel() { $('panel').hidden = true; panelOpen = null; }
@@ -846,7 +940,7 @@ function care(p, act) {
   }
   p.cd[act] = now + 20000;
   pay = Math.round(pay);
-  addMoney(pay); addXP(2);
+  addMoney(pay); addXP(2); quest('care', 1); sfx('coin');
   toast(`+$${pay} for taking care of ${p.name}.`);
   refreshNeeds(); body.querySelector('.inv').outerHTML = invRow();
   save();
@@ -1031,7 +1125,7 @@ function begin() {
   if (!n) { $('startName').focus(); toast('Pick a nickname first.'); return; }
   S.name = n; save();
   $('start').hidden = true; started = true;
-  S.look.tool = toolOf(); connect(); hud();
+  S.look.tool = toolOf(); connect(); hud(); paintMenuIcons(); drawPortrait();
   if (offlineReport && offlineReport.earned > 0) {
     addMoney(offlineReport.earned);
     const r = offlineReport, hrs = r.hours >= 1 ? `${Math.floor(r.hours)} hour${r.hours >= 2 ? 's' : ''}` : `${Math.round(r.hours * 60)} minutes`;
