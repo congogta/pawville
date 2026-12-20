@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Pawville</title>
+<meta name="description" content="Pawville: catch roaming pets around the city, care for them for cash, buy homes with backyards and pools, and play with friends.">
+<meta name="theme-color" content="#2f7d4f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<header id="hud">
+  <div class="pill money" title="Money"><b>$</b><span id="money">0</span></div>
+  <div class="pill" title="Level and XP"><b>Lv</b><span id="level">1</span><i class="bar"><i id="xpbar"></i></i></div>
+  <div class="pill streak" id="streakPill" hidden title="Catch streak bonus"><b>Streak</b><span id="streak">x1.0</span></div>
+  <div class="pill" id="clockPill" title="Time of day"><span id="clock">Day</span></div>
+  <button class="pill btn" id="weatherBtn" title="Change the weather"><span id="weatherName">Sunny</span></button>
+</header>
+
+<nav id="menu">
+  <button data-panel="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+  <button data-panel="shop"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 12a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM8 7a4 4 0 0 1 8 0"/></svg><span>Shop</span></button>
+  <button data-panel="realty"><svg viewBox="0 0 24 24"><path d="M2 21h20M5 21V10l7-6 7 6v11M10 21v-5h4v5"/></svg><span>Houses</span></button>
+  <button data-panel="room"><svg viewBox="0 0 24 24"><path d="M16 11a4 4 0 1 0-8 0M3 21a9 6 0 0 1 18 0M19 4l2 2-2 2"/></svg><span>Friends</span></button>
+  <button data-panel="video" id="videoBtn"><svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 10l6-3v10l-6-3"/></svg><span>Video</span></button>
+  <button id="chatToggle"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span></button>
+  <button data-panel="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg><span>Me</span></button>
+</nav>
+
+<section id="chat">
+  <div id="log" aria-live="polite"></div>
+  <div id="emotes"></div>
+  <form id="chatForm" autocomplete="off">
+    <input id="chatInput" maxlength="120" placeholder="Say something nice..." aria-label="Chat message">
+    <button>Send</button>
+  </form>
+</section>
+
+<div id="joystick" aria-hidden="true"><div id="knob"></div></div>
+<button id="actionBtn">Catch</button>
+
+<div id="toast" role="status"></div>
+
+<div id="panel" hidden>
+  <div class="card">
+    <button class="close" id="closePanel" aria-label="Close">×</button>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<div id="videoWrap" hidden>
+  <div class="vbar"><b>Video chat</b><span id="videoRoom"></span><button id="videoMin">Minimize</button><button id="videoClose">Leave call</button></div>
+  <iframe id="videoFrame" title="Video chat" allow="camera; microphone; fullscreen; speaker; display-capture; autoplay; compute-pressure"></iframe>
+</div>
+
+<div id="start">
+  <div class="startCard">
+    <h1>Pawville</h1>
+    <p>Pets are loose all over the city! Catch them, take care of them for cash, and buy your dream home with a backyard and a dog pool.</p>
+    <label>Your name <input id="startName" maxlength="16" placeholder="Pick a nickname"></label>
+    <p class="small">Use a nickname, not your real name.</p>
+    <button id="startBtn" class="big">Play</button>
+    <p class="small keys">Move: WASD, arrow keys, joystick or tap. Catch: E or the Catch button.</p>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
