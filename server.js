@@ -35,7 +35,7 @@ const EMOTES = ['wave', 'heart', 'laugh', 'wow', 'dance', 'sad', 'thumbs', 'paw'
 
 // ---------- Rooms ----------
 const rooms = new Map(); // code -> room
-const start = Date.now();
+const start = Date.now() - PAW.DAY_LENGTH * 0.1 * 1000; // begin in the morning
 const clock = () => (Date.now() - start) / 1000;
 let nextId = 1;
 

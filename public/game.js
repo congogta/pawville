@@ -424,230 +424,73 @@ function shade(hex, f) {
 }
 function hash(x, y) { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); }
 
+const A = window.ART;
 function drawGround(x0, y0, x1, y1) {
-  const snow = S.weather === 'snow';
-  ctx.fillStyle = snow ? '#e9f1f4' : '#7cc46a'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-  // tufts and flowers
-  const g = 70;
-  for (let gx = Math.floor(x0 / g) * g; gx < x1; gx += g) for (let gy = Math.floor(y0 / g) * g; gy < y1; gy += g) {
-    const h = hash(gx, gy);
-    if (h < 0.5) { ctx.fillStyle = snow ? '#d5e2e8' : '#6ab55a'; ctx.fillRect(gx + h * 50, gy + hash(gy, gx) * 50, 6, 3); }
-    else if (h > 0.93 && !snow) { ell(ctx, gx + 20, gy + 30, 3, 3, h > 0.965 ? '#ffd84a' : '#ff8fb1'); }
+  const snow = S.weather === 'snow', CH = A.CH, sc = Math.min(2, Math.round(DPR * ZOOM * 2) / 2);
+  for (let ix = Math.floor(x0 / CH); ix * CH < x1; ix++) for (let iy = Math.floor(y0 / CH); iy * CH < y1; iy++) {
+    if (ix < 0 || iy < 0 || ix * CH >= P.W || iy * CH >= P.H) continue;
+    ctx.drawImage(A.groundChunk(ix, iy, snow, sc), ix * CH, iy * CH, CH, CH);
   }
-  // sidewalks then roads
-  for (const [x, y, w, h] of P.ROADS) { ctx.fillStyle = '#d8d2c4'; ctx.fillRect(x - 18, y - 18, w + 36, h + 36); }
-  for (const [x, y, w, h] of P.ROADS) {
-    ctx.fillStyle = '#5b5f66'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = '#f2d24a'; ctx.lineWidth = 4; ctx.setLineDash([26, 22]);
-    ctx.beginPath();
-    if (w > h) { ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2); } else { ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h); }
-    ctx.stroke(); ctx.setLineDash([]);
-  }
-  // crosswalks
-  ctx.fillStyle = 'rgba(255,255,255,.8)';
-  for (const vx of [980, 1980]) for (const hy of [680, 1440]) for (let i = 0; i < 6; i++) { ctx.fillRect(vx - 16, hy + 6 + i * 14, 12, 8); ctx.fillRect(vx + 94, hy + 6 + i * 14, 12, 8); }
 }
 
-function drawBuilding(b, t) {
-  const { x, y, w, h, color } = b;
+function drawBuilding(b, t, n) {
+  const { x, y, w, h } = b;
+  const s = A.drawBuildingSprite(ctx, b);
   if (b.type === 'pond') {
-    ell(ctx, x + w / 2, y + h / 2, w / 2 + 8, h / 2 + 8, '#c9b48a');
-    ell(ctx, x + w / 2, y + h / 2, w / 2, h / 2, S.weather === 'snow' ? '#cfe6f2' : '#4fa3d9');
-    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 3;
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + w * (0.3 + i * 0.2), y + h * 0.5 + Math.sin(t + i) * 6, 14, 0.2, 2.9); ctx.stroke(); }
-    // ducks
-    for (let i = 0; i < 2; i++) { const dx = x + w / 2 + Math.cos(t * 0.3 + i * 3) * 90, dy = y + h / 2 + Math.sin(t * 0.3 + i * 3) * 40; ell(ctx, dx, dy, 12, 8, '#fff'); ell(ctx, dx + 9, dy - 7, 6, 6, '#fff'); ctx.fillStyle = '#ff9f1a'; ctx.fillRect(dx + 13, dy - 8, 6, 3); }
-    label(b.name, x + w / 2, y - 6);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const r = ((t * 12 + i * 14) % 40); ctx.globalAlpha = 1 - r / 40; ctx.beginPath(); ctx.ellipse(x + w * (0.35 + i * 0.15), y + h * 0.55, r, r * 0.45, 0, 0, 6.283); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 2; i++) {
+      const a = t * 0.25 + i * 3, dx = x + w / 2 + Math.cos(a) * 95, dy = y + h / 2 + Math.sin(a) * 42, d = -Math.sin(a) > 0 ? 1 : -1;
+      ctx.save(); ctx.translate(dx, dy); ctx.scale(d, 1);
+      A.E(ctx, 0, 0, 13, 8, '#fffaf0', 2.2); A.E(ctx, -6, -2, 6, 4, '#f0e8d8', 0); A.Ci(ctx, 9, -9, 6.5, '#fffaf0', 2.2);
+      A.poly(ctx, [[14, -10], [21, -8], [14, -6]], '#f5a623', 1.6); A.Ci(ctx, 10, -10.5, 1.5, A.OUT, 0);
+      ctx.restore();
+    }
+    label(b.name, x + w / 2, y - 22);
     return;
   }
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(x + 8, y + 10, w, h);
-  // walls
-  const wallTop = y + h * 0.38;
-  ctx.fillStyle = b.type === 'apt' ? color : '#f4ead8'; ctx.fillRect(x, wallTop, w, h - (wallTop - y));
-  // roof
-  ctx.fillStyle = b.type === 'apt' ? shade(color, 0.75) : color;
-  ctx.beginPath(); ctx.moveTo(x - 10, wallTop); ctx.lineTo(x + 18, y); ctx.lineTo(x + w - 18, y); ctx.lineTo(x + w + 10, wallTop); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = shade(color, 0.6); ctx.lineWidth = 3; ctx.stroke();
-  if (S.weather === 'snow') { ctx.fillStyle = '#fff'; ctx.fillRect(x + 18, y, w - 36, 10); }
-  // windows (lit at night)
-  const night = P.isNight(gameTime());
-  const cols = Math.max(2, Math.floor(w / 70)), rows = b.type === 'apt' ? 2 : 1;
-  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
-    const wx = x + 20 + c * ((w - 40) / cols) + 6, wy = wallTop + 14 + r * 46;
-    if (Math.abs(wx + 15 - (x + w / 2)) < 30 && r === rows - 1) continue;
-    ctx.fillStyle = night ? '#ffe38a' : '#a9d8f2'; ctx.fillRect(wx, wy, 30, 26);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(wx, wy, 30, 26);
+  if (n > 0.05) for (const [wx, wy, ww, wh] of s.wins) {
+    ctx.fillStyle = `rgba(255,214,110,${0.9 * n})`; ctx.fillRect(x + wx, y + wy, ww, wh);
+    ctx.fillStyle = `rgba(255,240,190,${0.6 * n})`; ctx.fillRect(x + wx + 3, y + wy + 3, ww * 0.4, wh * 0.4);
   }
-  // door
-  const dx = x + w / 2 - 18, dy = y + h - 50;
-  ctx.fillStyle = b.door ? '#7a4a2a' : '#8a6a4a'; rr(ctx, dx, dy, 36, 50, 6); ctx.fill();
-  ell(ctx, dx + 28, dy + 28, 3, 3, '#ffd84a');
-  if (b.type === 'shop') { // awning
-    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : color; ctx.fillRect(x + i * w / 8, wallTop - 4, w / 8, 20); }
+  if (S.weather === 'snow' && s.roof) {
+    const [rx0, rx1, ry] = s.roof;
+    ctx.beginPath(); ctx.moveTo(x + rx0 - 4, y + ry + 6);
+    for (let xx = rx0; xx <= rx1; xx += 14) ctx.arc(x + xx + 7, y + ry + 6, 7, Math.PI, 0, true);
+    ctx.lineTo(x + rx1 + 4, y + ry - 2); ctx.lineTo(x + rx0 - 4, y + ry - 2); ctx.closePath();
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = A.OUT; ctx.stroke();
   }
-  if (b.type === 'home') { ctx.fillStyle = '#ffc93c'; ctx.beginPath(); ctx.moveTo(x + w / 2, dy - 24); ctx.lineTo(x + w / 2 + 14, dy - 8); ctx.lineTo(x + w / 2 - 14, dy - 8); ctx.fill(); }
-  label(b.name, x + w / 2, y - 8, b.door);
-  if (b.door) {
-    const near = Math.hypot(x + w / 2 - me.x, y + h + 10 - me.y) < 60;
-    if (near) { ctx.font = '600 13px Fredoka, sans-serif'; ctx.fillStyle = '#1d2b24'; ctx.textAlign = 'center'; ctx.fillText('Press E or tap to go in', x + w / 2, y + h + 32); }
+  label(b.name, x + w / 2, y - (b.type === 'apt' ? 44 : 26), b.door);
+  if (b.door && Math.hypot(x + w / 2 - me.x, y + h + 10 - me.y) < 60) {
+    const bob = Math.sin(t * 5) * 3;
+    ctx.fillStyle = '#ffc94d'; ctx.strokeStyle = A.OUT; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x + w / 2 - 10, y + h - 78 + bob); ctx.lineTo(x + w / 2 + 10, y + h - 78 + bob); ctx.lineTo(x + w / 2, y + h - 64 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
 }
 function label(text, x, y, strong) {
-  ctx.font = `${strong ? 700 : 600} ${strong ? 18 : 15}px Fredoka, sans-serif`; ctx.textAlign = 'center';
-  const w = ctx.measureText(text).width + 16;
-  ctx.fillStyle = strong ? '#1d2b24' : 'rgba(255,250,240,.9)'; rr(ctx, x - w / 2, y - 18, w, 24, 10); ctx.fill();
-  ctx.fillStyle = strong ? '#fff' : '#1d2b24'; ctx.fillText(text, x, y);
+  ctx.font = `700 ${strong ? 17 : 14}px Fredoka, sans-serif`; ctx.textAlign = 'center';
+  const w = ctx.measureText(text).width + (strong ? 26 : 18), h = strong ? 28 : 22;
+  A.RR(ctx, x - w / 2, y - h + 4, w, h, h / 2, strong ? '#ff7a59' : '#fff7e8', 2.4);
+  ctx.fillStyle = strong ? '#fff' : A.OUT; ctx.fillText(text, x, y - (strong ? 5 : 3));
 }
 
-function drawTree(tr, t) {
-  const sway = S.weather === 'wind' || S.weather === 'storm' ? Math.sin(t * 3 + tr.id) * 5 : 0;
-  ell(ctx, tr.x, tr.y + 4, 26, 9, 'rgba(0,0,0,.18)');
-  ctx.fillStyle = '#7a5230'; ctx.fillRect(tr.x - 6, tr.y - 30, 12, 34);
-  const snow = S.weather === 'snow';
-  ell(ctx, tr.x + sway, tr.y - 52, 34, 30, snow ? '#d9ece4' : '#3f9a4a');
-  ell(ctx, tr.x - 14 + sway, tr.y - 44, 22, 18, snow ? '#e8f4ee' : '#4fb35a');
-  if (tr.fruit && treeReady(tr)) {
-    const c = tr.fruit === 'apple' ? '#e23b3b' : '#ff9b1a';
-    [[-16, -60], [12, -66], [18, -44], [-6, -40], [0, -72]].forEach(([fx, fy]) => { ell(ctx, tr.x + fx + sway, tr.y + fy, 5.5, 5.5, c); });
-  }
-}
+function drawTree(tr, t) { A.drawTree(ctx, tr, t, tr.fruit ? treeReady(tr) : false, S.weather === 'snow', S.weather === 'wind' || S.weather === 'storm'); }
 
 function drawKid(x, y, look, dir, walk, moving, name, mine, extra) {
-  const sw = moving ? Math.sin(walk) * 5 : 0;
-  const bob = extra && extra.emote === 'dance' && extra.emoteT > 0 ? Math.abs(Math.sin(performance.now() / 120)) * 6 : 0;
-  y -= bob;
-  ell(ctx, x, y + 2 + bob, 14, 5, 'rgba(0,0,0,.2)');
-  ctx.fillStyle = look.pants; ctx.fillRect(x - 8 + sw * 0.4, y - 16, 6, 16); ctx.fillRect(x + 2 - sw * 0.4, y - 16, 6, 16);
-  ctx.fillStyle = '#333'; ctx.fillRect(x - 9 + sw * 0.4, y - 2, 8, 4); ctx.fillRect(x + 1 - sw * 0.4, y - 2, 8, 4);
-  ctx.fillStyle = look.shirt; rr(ctx, x - 11, y - 34, 22, 20, 6); ctx.fill();
-  ctx.fillStyle = look.skin; ctx.fillRect(x - 15, y - 32 + sw * 0.3, 5, 14); ctx.fillRect(x + 10, y - 32 - sw * 0.3, 5, 14);
-  ell(ctx, x, y - 46, 12, 12, look.skin);
-  ctx.fillStyle = look.hair;
-  if (look.style === 'cap') { ctx.beginPath(); ctx.arc(x, y - 49, 12, Math.PI, 0); ctx.fill(); ctx.fillRect(x + (dir > 0 ? 0 : -18), y - 51, 18, 4); }
-  else {
-    ctx.beginPath(); ctx.arc(x, y - 49, 12.5, Math.PI * 1.05, -0.05); ctx.fill();
-    if (look.style === 'long') { ctx.fillRect(x - 13, y - 50, 5, 18); ctx.fillRect(x + 8, y - 50, 5, 18); }
-    if (look.style === 'bun') ell(ctx, x, y - 62, 7, 6, look.hair);
-    if (look.style === 'curly') for (let i = -2; i <= 2; i++) ell(ctx, x + i * 5, y - 58, 5, 5, look.hair);
-  }
-  ctx.fillStyle = '#1d2b24'; ell(ctx, x - 4 + dir * 2, y - 46, 1.8, 2.2, '#1d2b24'); ell(ctx, x + 4 + dir * 2, y - 46, 1.8, 2.2, '#1d2b24');
-  ctx.strokeStyle = '#1d2b24'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + dir * 2, y - 42, 3, 0.2, 2.9); ctx.stroke();
-  ctx.font = `${mine ? 700 : 600} 13px Fredoka, sans-serif`; ctx.textAlign = 'center';
-  const tw = ctx.measureText(name).width + 12;
-  ctx.fillStyle = mine ? '#ffc93c' : 'rgba(29,43,36,.75)'; rr(ctx, x - tw / 2, y - 80, tw, 18, 8); ctx.fill();
-  ctx.fillStyle = mine ? '#1d2b24' : '#fff'; ctx.fillText(name, x, y - 67);
+  const t = performance.now() / 1000;
+  A.drawKid(ctx, x, y, look, dir, walk, moving, t, { dance: extra && extra.emote === 'dance' && extra.emoteT > 0 });
+  ctx.font = `700 13px Fredoka, sans-serif`; ctx.textAlign = 'center';
+  const tw = ctx.measureText(name).width + 16;
+  A.RR(ctx, x - tw / 2, y - 98, tw, 19, 9.5, mine ? '#ffc94d' : 'rgba(255,247,232,.95)', 2);
+  ctx.fillStyle = A.OUT; ctx.fillText(name, x, y - 84);
 }
 
 function drawAnimal(a, t, night) {
-  const br = P.BREEDS[a.b], sp = br.species, d = a.dir || 1, x = a.dx, y = a.dy;
-  const run = a.moving ? Math.sin(a.t * (a.flee ? 22 : 14)) : 0;
-  const c = br.color, ac = br.accent, eye = night && br.night ? '#ffe84a' : '#1d2b24';
-  ctx.save(); ctx.translate(x, y);
-  if (sp === 'bird') {
-    const lift = 26 + Math.sin(t * 3 + a.id) * 4;
-    ell(ctx, 0, 2, 9, 3, 'rgba(0,0,0,.15)');
-    ctx.translate(0, -lift); ctx.scale(d, 1);
-    const flap = Math.sin(t * 18 + a.id) * 8;
-    ctx.fillStyle = shade(c, 0.8); ctx.beginPath(); ctx.moveTo(-2, -2); ctx.lineTo(-12, -8 - flap); ctx.lineTo(4, -4); ctx.fill();
-    ell(ctx, 0, 0, 10, 8, c);
-    ell(ctx, 7, -6, 6, 6, br.name === 'Owl' ? c : ac);
-    ctx.fillStyle = '#ff9f1a'; ctx.beginPath(); ctx.moveTo(12, -6); ctx.lineTo(16, -4); ctx.lineTo(12, -3); ctx.fill();
-    ell(ctx, 9, -7, br.name === 'Owl' ? 2.5 : 1.5, br.name === 'Owl' ? 2.5 : 1.5, eye);
-    ctx.fillStyle = shade(c, 0.8); ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-17, 4); ctx.lineTo(-9, 4); ctx.fill();
-    if (br.name === 'Cockatoo' || br.name === 'Cockatiel') { ctx.fillStyle = ac; ctx.beginPath(); ctx.moveTo(5, -11); ctx.lineTo(2, -19); ctx.lineTo(9, -12); ctx.fill(); }
-  } else {
-    ell(ctx, 0, 2, sp === 'dog' || sp === 'ferret' ? 18 : 13, 4.5, 'rgba(0,0,0,.2)');
-    ctx.scale(d, 1);
-    if (sp === 'dog') {
-      const leg = br.name === 'Corgi' || br.name === 'Bulldog' ? 5 : br.name === 'Greyhound' ? 12 : 8;
-      const bw = br.name === 'Greyhound' ? 15 : br.name === 'Bulldog' ? 16 : 17, bh = br.name === 'Greyhound' ? 7 : br.name === 'Bulldog' ? 11 : 9;
-      ctx.fillStyle = shade(c, 0.85);
-      [[-10, run], [-4, -run], [6, run], [12, -run]].forEach(([lx, s]) => ctx.fillRect(lx - 2 + s * 2, -leg, 4, leg));
-      ctx.strokeStyle = shade(c, 0.85); ctx.lineWidth = 4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-bw + 2, -leg - bh / 2); ctx.quadraticCurveTo(-bw - 8, -leg - bh - 6 + run * 3, -bw - 4, -leg - bh - 10); ctx.stroke();
-      ell(ctx, 0, -leg - bh / 2, bw, bh, c);
-      if (br.name === 'Dalmatian') [[-8, -leg - 6], [3, -leg - 9], [9, -leg - 3], [-2, -leg - 2]].forEach(([sx, sy]) => ell(ctx, sx, sy, 2.5, 2.5, ac));
-      if (br.name === 'Corgi' || br.name === 'Husky' || br.name === 'Shiba Inu') ell(ctx, 4, -leg - 2, bw * 0.6, bh * 0.45, ac);
-      const hx = bw - 1, hy = -leg - bh - 4;
-      ell(ctx, hx, hy, 9, 8.5, c);
-      ell(ctx, hx + 7, hy + 3, 5, 4, br.name === 'Husky' || br.name === 'Corgi' || br.name === 'Shiba Inu' ? ac : shade(c, 0.9));
-      ell(ctx, hx + 11, hy + 1, 2, 2, '#1d2b24');
-      ell(ctx, hx + 3, hy - 2, 1.6, 1.8, eye);
-      ctx.fillStyle = br.name === 'Labrador' || br.name === 'Dalmatian' || br.name === 'Poodle' || br.name === 'Bulldog' ? shade(c, 0.7) : c;
-      if (['Husky', 'Corgi', 'Shiba Inu'].includes(br.name)) { ctx.beginPath(); ctx.moveTo(hx - 6, hy - 4); ctx.lineTo(hx - 3, hy - 15); ctx.lineTo(hx + 1, hy - 6); ctx.fill(); }
-      else { ell(ctx, hx - 5, hy + 1, 3.5, 7, ctx.fillStyle); }
-      if (br.name === 'Poodle') { ell(ctx, hx - 1, hy - 8, 6, 4, ac); ell(ctx, -bw - 4, -leg - bh - 10, 4, 4, ac); }
-    } else if (sp === 'cat') {
-      ctx.fillStyle = shade(c, 0.85);
-      [[-8, run], [-3, -run], [5, run], [9, -run]].forEach(([lx, s]) => ctx.fillRect(lx - 2 + s * 2, -8, 3.5, 8));
-      ctx.strokeStyle = br.name === 'Siamese' ? ac : shade(c, 0.85); ctx.lineWidth = br.name === 'Maine Coon' || br.name === 'Persian' ? 6 : 3.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-13, -12); ctx.quadraticCurveTo(-24, -14, -20, -28 + run * 2); ctx.stroke();
-      ell(ctx, 0, -13, 14, 7.5, c);
-      if (br.name === 'Tabby') { ctx.strokeStyle = ac; ctx.lineWidth = 2; for (let i = -6; i <= 6; i += 5) { ctx.beginPath(); ctx.moveTo(i, -20); ctx.lineTo(i - 2, -9); ctx.stroke(); } }
-      ell(ctx, 13, -22, 8, 7.5, c);
-      if (br.name === 'Siamese') ell(ctx, 17, -20, 4.5, 4, ac);
-      ctx.fillStyle = br.name === 'Siamese' ? ac : c;
-      ctx.beginPath(); ctx.moveTo(7, -26); ctx.lineTo(8, -35); ctx.lineTo(12, -28); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(14, -28); ctx.lineTo(18, -35); ctx.lineTo(19, -26); ctx.fill();
-      ell(ctx, 16, -23, 1.6, 2, eye);
-      ctx.strokeStyle = 'rgba(29,43,36,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(18, -19); ctx.lineTo(27, -20); ctx.moveTo(18, -18); ctx.lineTo(27, -16); ctx.stroke();
-    } else if (sp === 'rabbit') {
-      const hop = a.moving ? Math.abs(Math.sin(a.t * 10)) * 7 : 0;
-      ctx.translate(0, -hop);
-      ell(ctx, -11, -10, 5, 5, '#fff');
-      ell(ctx, 0, -10, br.name === 'Flemish Giant' ? 15 : 12, br.name === 'Flemish Giant' ? 11 : 9, c);
-      if (br.name === 'Dutch') ell(ctx, 2, -8, 6, 6, '#fff');
-      ell(ctx, 10, -18, 7.5, 7, br.name === 'Dutch' ? ac : c);
-      if (br.name === 'Lionhead') ell(ctx, 7, -18, 9, 9, ac), ell(ctx, 10, -18, 7, 6.5, c);
-      ctx.fillStyle = br.name === 'Dutch' ? ac : c;
-      if (br.name === 'Holland Lop') { ell(ctx, 5, -14, 3.5, 9, shade(c, 0.85)); }
-      else { ell(ctx, 7, -32, 3, 10, ctx.fillStyle); ell(ctx, 11, -31, 3, 10, ctx.fillStyle); ell(ctx, 7, -32, 1.4, 7, '#f4b8c0'); }
-      ell(ctx, 13, -19, 1.6, 1.8, eye); ell(ctx, 17, -16, 1.5, 1.2, '#f48aa0');
-    } else if (sp === 'guineapig') {
-      const wob = a.moving ? Math.sin(a.t * 16) * 1.5 : 0;
-      ell(ctx, 0, -8 + wob, 14, 9, c);
-      if (br.name === 'Abyssinian') ell(ctx, -3, -9, 7, 6, ac);
-      if (br.name === 'Peruvian') { ctx.fillStyle = ac; ctx.fillRect(-14, -8, 28, 6); }
-      ell(ctx, 11, -10 + wob, 7, 6.5, br.name === 'Teddy' ? ac : c);
-      ell(ctx, 8, -16 + wob, 3, 2.5, '#d48a8a');
-      ell(ctx, 13, -11 + wob, 1.5, 1.7, eye);
-    } else if (sp === 'hamster') {
-      const wob = a.moving ? Math.sin(a.t * 20) * 1.5 : 0;
-      ell(ctx, 0, -7 + wob, 10, 8, c);
-      ell(ctx, 2, -4 + wob, 6, 4.5, ac);
-      ell(ctx, 8, -10 + wob, 6.5, 6, c);
-      ell(ctx, 10, -7 + wob, 3.5, 3, ac);
-      ell(ctx, 5, -15 + wob, 2.5, 2.5, '#e8a0a0');
-      ell(ctx, 11, -11 + wob, 1.4, 1.6, eye);
-    } else if (sp === 'ferret') {
-      const wig = a.moving ? Math.sin(a.t * 18) * 3 : 0;
-      ctx.fillStyle = shade(c, 0.8);
-      [[-12, run], [-7, -run], [8, run], [12, -run]].forEach(([lx, s]) => ctx.fillRect(lx - 2 + s * 2, -6, 3.5, 6));
-      ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-18, -9); ctx.quadraticCurveTo(-26, -6 + wig, -30, -10); ctx.stroke();
-      ell(ctx, 0, -10 + wig * 0.3, 20, 6, c);
-      ell(ctx, 19, -12, 7, 5.5, ac);
-      ctx.fillStyle = br.name === 'Albino' ? '#f0d8d0' : shade(c, 0.6); ctx.fillRect(16, -15, 8, 3);
-      ell(ctx, 21, -14, 1.5, 1.5, br.name === 'Albino' ? '#d04a5a' : eye);
-      ell(ctx, 26, -11, 1.6, 1.4, '#f48aa0');
-      ell(ctx, 15, -17, 2.5, 2.5, ac);
-    } else if (sp === 'turtle') {
-      const step = a.moving ? Math.sin(a.t * 6) * 2 : 0;
-      ctx.fillStyle = '#9bb06a';
-      [[-9, step], [8, -step]].forEach(([lx, s]) => { ell(ctx, lx + s, -2, 4, 3, '#9bb06a'); });
-      ell(ctx, 16 + step * 0.5, -7, 5.5, 4.5, '#9bb06a');
-      ell(ctx, 18 + step * 0.5, -8, 1.3, 1.3, eye);
-      if (br.name === 'Red-eared Slider') ell(ctx, 15 + step * 0.5, -6, 2.5, 1.4, ac);
-      ctx.beginPath(); ctx.ellipse(0, -7, 14, 10, 0, Math.PI, 0); ctx.fillStyle = c; ctx.fill();
-      ctx.fillStyle = shade(c, 0.7); ctx.fillRect(-14, -8, 28, 3);
-      ctx.strokeStyle = br.name === 'Red-eared Slider' ? shade(c, 0.7) : ac; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(-6, -15); ctx.lineTo(-2, -9); ctx.lineTo(6, -9); ctx.lineTo(7, -15); ctx.stroke();
-    }
-  }
-  ctx.restore();
-  if (br.rare) { const s = Math.sin(t * 4 + a.id) * 0.5 + 0.5; ctx.fillStyle = `rgba(255,216,74,${0.4 + s * 0.6})`; star(x - 14, y - 34, 4 + s * 2); }
-  if (a.flee && a.moving) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x - (a.dir || 1) * 24, y - 12, 8, 2); ctx.fillRect(x - (a.dir || 1) * 28, y - 7, 10, 2); }
+  const br = P.BREEDS[a.b], x = a.dx, y = a.dy;
+  A.drawAnimal(ctx, x, y, br, a.dir || 1, a.moving, (a.t || 0) + a.id, { flee: a.flee, nightEyes: night && br.night, scale: 1.3 });
+  if (br.rare) { const s = Math.sin(t * 4 + a.id) * 0.5 + 0.5; ctx.fillStyle = `rgba(255,216,74,${0.5 + s * 0.5})`; ctx.strokeStyle = A.OUT; ctx.lineWidth = 1.5; star(x - 20, y - (br.species === 'bird' ? 78 : 50), 5 + s * 2); ctx.stroke(); }
+  if (a.flee && a.moving) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; const d = a.dir || 1; ctx.beginPath(); ctx.moveTo(x - d * 22, y - 14); ctx.lineTo(x - d * 32, y - 14); ctx.moveTo(x - d * 24, y - 7); ctx.lineTo(x - d * 36, y - 7); ctx.stroke(); }
 }
 function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr2 = i % 2 ? r * 0.4 : r; ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } ctx.fill(); }
 
@@ -656,11 +499,12 @@ function bubble(x, y, text) {
   const words = text.split(' '), lines = []; let cur = '';
   for (const w of words) { const n = cur ? cur + ' ' + w : w; if (ctx.measureText(n).width > 170 && cur) { lines.push(cur); cur = w; } else cur = n; }
   lines.push(cur);
-  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18, h = lines.length * 16 + 10;
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1d2b24'; ctx.lineWidth = 2;
-  rr(ctx, x - w / 2, y - h - 8, w, h, 10); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x - 6, y - 9); ctx.lineTo(x, y - 1); ctx.lineTo(x + 6, y - 9); ctx.fill();
-  ctx.fillStyle = '#1d2b24'; lines.forEach((l, i) => ctx.fillText(l, x, y - h + 8 + i * 16));
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, h = lines.length * 16 + 12;
+  A.RRp(ctx, x - w / 2, y - h - 10, w, h, 12);
+  ctx.moveTo(x - 7, y - 10.5); ctx.lineTo(x, y - 1); ctx.lineTo(x + 7, y - 10.5);
+  ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = A.OUT; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.fillStyle = '#fffdf6'; ctx.fillRect(x - 6, y - 13, 12, 4);
+  ctx.fillStyle = A.OUT; lines.forEach((l, i) => ctx.fillText(l, x, y - h + 7 + i * 16));
 }
 const EMOJI = { wave: '👋', heart: '❤️', laugh: '😂', wow: '😮', dance: '💃', sad: '😢', thumbs: '👍', paw: '🐾' };
 function emoteBadge(x, y, e) { ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(EMOJI[e] || '', x, y); }
@@ -668,13 +512,7 @@ function emoteBadge(x, y, e) { ctx.font = '26px sans-serif'; ctx.textAlign = 'ce
 const floats = [];
 function float(x, y, text) { floats.push({ x, y, text, t: 1.4 }); }
 
-function drawPoop(p) {
-  ell(ctx, p.x, p.y + 2, 9, 3, 'rgba(0,0,0,.2)');
-  ell(ctx, p.x, p.y - 2, 9, 5, '#7a4a22'); ell(ctx, p.x, p.y - 7, 6, 4, '#8a5a2a'); ell(ctx, p.x + 1, p.y - 11, 3.5, 3, '#9a6a32');
-  ctx.strokeStyle = 'rgba(120,140,80,.6)'; ctx.lineWidth = 1.5;
-  const k = performance.now() / 300;
-  for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(p.x + i * 5, p.y - 16); ctx.quadraticCurveTo(p.x + i * 5 + Math.sin(k + i) * 3, p.y - 22, p.x + i * 5, p.y - 28); ctx.stroke(); }
-}
+function drawPoop(p) { A.drawPoop(ctx, p, performance.now() / 1000); }
 
 // ================= Weather =================
 const WEATHERS = [['sunny', 'Sunny'], ['rain', 'Rainy'], ['wind', 'Windy'], ['snow', 'Snowy'], ['storm', 'Thunderstorm']];
@@ -754,11 +592,7 @@ function drawNight(n) {
   for (const b of P.BUILDINGS) if (b.type !== 'pond') hole(b.x + b.w / 2, b.y + b.h * 0.6, 110);
   ctx.drawImage(dark, 0, 0, VW, VH);
 }
-function drawLamp(x, y, n) {
-  ctx.fillStyle = '#3a3f46'; ctx.fillRect(x - 3, y - 60, 6, 60);
-  ell(ctx, x, y - 64, 9, 7, n > 0.2 ? '#fff3b0' : '#e8e2d0');
-  if (n > 0.2) { ctx.fillStyle = `rgba(255,230,140,${0.25 * n})`; ctx.beginPath(); ctx.arc(x, y - 60, 40, 0, 6.283); ctx.fill(); }
-}
+function drawLamp(x, y, n) { A.drawLamp(ctx, x, y, n); }
 
 // ================= Render loop =================
 let last = performance.now();
@@ -770,7 +604,7 @@ function frame(now) {
   cam.y = clamp(me.y - VH / ZOOM / 2, -40, P.H - VH / ZOOM + 40);
   if (VW / ZOOM > P.W) cam.x = (P.W - VW / ZOOM) / 2;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#4c8f45'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = '#6fb257'; ctx.fillRect(0, 0, VW, VH);
   ctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, -cam.x * DPR * ZOOM, -cam.y * DPR * ZOOM);
   const x0 = cam.x - 100, y0 = cam.y - 120, x1 = cam.x + VW / ZOOM + 100, y1 = cam.y + VH / ZOOM + 120;
   const vis = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
@@ -779,9 +613,10 @@ function frame(now) {
   const gt = gameTime(), night = P.isNight(gt), n = nightAmount(gt);
   // sort everything by y so things in front draw on top
   const list = [];
-  for (const b of P.BUILDINGS) if (b.x + b.w > x0 && b.x < x1 && b.y + b.h > y0 && b.y < y1) list.push([b.y + b.h, () => drawBuilding(b, t)]);
+  for (const b of P.BUILDINGS) if (b.x + b.w > x0 && b.x < x1 && b.y + b.h > y0 && b.y < y1) list.push([b.type === 'pond' ? b.y : b.y + b.h, () => drawBuilding(b, t, n)]);
   for (const tr of P.TREES) if (vis(tr.x, tr.y)) list.push([tr.y, () => drawTree(tr, t)]);
   for (const [lx, ly] of P.LAMPS) if (vis(lx, ly)) list.push([ly, () => drawLamp(lx, ly, n)]);
+  for (const d of P.DECOR) if (vis(d.x, d.y)) list.push([d.y, () => A.drawDecor(ctx, d, t, S.weather === 'snow')]);
   for (const a of animals.values()) if (vis(a.dx, a.dy)) list.push([a.dy, () => drawAnimal(a, t, night)]);
   for (const k of npcs) if (vis(k.x, k.y)) list.push([k.y, () => drawKid(k.x, k.y, k.look, k.dir, k.walk, k.wait <= 0, k.name, false)]);
   for (const o of others.values()) if (vis(o.dx, o.dy)) list.push([o.dy, () => drawKid(o.dx, o.dy, o.look, o.dir, o.walk, o.moving, `${o.name} Lv${o.level}`, false, o)]);
@@ -791,36 +626,47 @@ function frame(now) {
   if (started && nearestAnimal()) { ctx.strokeStyle = 'rgba(255,111,89,.7)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.ellipse(me.x, me.y, reach(), reach() * 0.6, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); }
   if (me.tx != null) { ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(me.tx, me.ty, 12, 6, 0, 0, 6.283); ctx.stroke(); }
   // bubbles on top
-  for (const a of animals.values()) if (a.bubbleT > 0 && vis(a.dx, a.dy)) bubble(a.dx, a.dy - (P.BREEDS[a.b].species === 'bird' ? 60 : 40), a.bubble);
-  for (const k of npcs) if (k.bubbleT > 0 && vis(k.x, k.y)) bubble(k.x, k.y - 84, k.bubble);
+  for (const a of animals.values()) if (a.bubbleT > 0 && vis(a.dx, a.dy)) bubble(a.dx, a.dy - (P.BREEDS[a.b].species === 'bird' ? 80 : 52), a.bubble);
+  for (const k of npcs) if (k.bubbleT > 0 && vis(k.x, k.y)) bubble(k.x, k.y - 100, k.bubble);
   for (const o of others.values()) {
-    if (o.bubbleT > 0) bubble(o.dx, o.dy - 84, o.bubble);
-    if (o.emoteT > 0) emoteBadge(o.dx + 22, o.dy - 60, o.emote);
+    if (o.bubbleT > 0) bubble(o.dx, o.dy - 100, o.bubble);
+    if (o.emoteT > 0) emoteBadge(o.dx + 26, o.dy - 66, o.emote);
   }
-  if (me.bubbleT > 0) bubble(me.x, me.y - 84, me.bubble);
-  if (me.emoteT > 0) emoteBadge(me.x + 22, me.y - 60, me.emote);
+  if (me.bubbleT > 0) bubble(me.x, me.y - 100, me.bubble);
+  if (me.emoteT > 0) emoteBadge(me.x + 26, me.y - 66, me.emote);
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t -= dt; f.y -= dt * 40;
     if (f.t <= 0) { floats.splice(i, 1); continue; }
     ctx.globalAlpha = Math.min(1, f.t); ctx.font = '700 20px Fredoka, sans-serif'; ctx.textAlign = 'center';
-    ctx.lineWidth = 4; ctx.strokeStyle = '#1d2b24'; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = '#ffc93c'; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
+    ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = A.OUT; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = '#ffc94d'; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawNight(n);
   drawWeather();
   if (!connected && started) { ctx.fillStyle = 'rgba(29,43,36,.8)'; rr(ctx, VW / 2 - 110, VH - 60, 220, 36, 12); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '600 15px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Connecting to Pawville...', VW / 2, VH - 37); }
-  if (frameCount++ % 15 === 0) $('clock').textContent = clockText(gt);
+  if (frameCount++ % 15 === 0) { $('clock').textContent = clockText(gt); if (lastNightIco !== night) { lastNightIco = night; $('clockIco').innerHTML = night ? MOON_ICO : SUN_ICO; } }
   requestAnimationFrame(frame);
 }
 let frameCount = 0;
 requestAnimationFrame(frame);
 
 // ================= HUD, chat, toast =================
+const WICO = {
+  sunny: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffc94d" stroke="#3b2a20" stroke-width="1.6"/><g stroke="#e0a020" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></g></svg>',
+  rain: '<svg viewBox="0 0 24 24"><path d="M6 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1 3.5 3.5 0 0 1 1 7z" fill="#dfe9f2" stroke="#3b2a20" stroke-width="1.6"/><g stroke="#4fa8d6" stroke-width="2" stroke-linecap="round"><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></g></svg>',
+  wind: '<svg viewBox="0 0 24 24" fill="none" stroke="#4fa8d6" stroke-width="2.2" stroke-linecap="round"><path d="M3 9h12a3 3 0 1 0-3-3M3 14h16a3 3 0 1 1-3 3M3 19h8"/></svg>',
+  snow: '<svg viewBox="0 0 24 24" stroke="#4fa8d6" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.5 7l17 10M3.5 17l17-10M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>',
+  storm: '<svg viewBox="0 0 24 24"><path d="M6 14a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1 3.5 3.5 0 0 1 1 7z" fill="#9aa3b8" stroke="#3b2a20" stroke-width="1.6"/><path d="M12 13l-3 5h3l-1 4 4-6h-3l1-3z" fill="#ffc94d" stroke="#3b2a20" stroke-width="1.2"/></svg>',
+};
+const SUN_ICO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#ffc94d" stroke="#3b2a20" stroke-width="1.6"/></svg>';
+const MOON_ICO = '<svg viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 13 7 7 0 0 1-6-13z" fill="#fff1a8" stroke="#3b2a20" stroke-width="1.6"/></svg>';
+let lastNightIco = null;
 function hud() {
   $('money').textContent = fmt(S.money);
   const l = level(); $('level').textContent = l;
   $('xpbar').style.width = clamp((S.xp - xpFor(l)) / (xpFor(l + 1) - xpFor(l)) * 100, 0, 100) + '%';
   $('weatherName').textContent = WEATHERS.find(w => w[0] === S.weather)[1];
+  $('weatherIco').innerHTML = WICO[S.weather];
   const m = streak > 1 ? 1 + Math.min(streak - 1, 10) * 0.1 : 0;
   $('streakPill').hidden = !m; if (m) $('streak').textContent = `${streak} in a row x${m.toFixed(1)}`;
 }
@@ -855,41 +701,78 @@ function openPanel(name) {
   body.innerHTML = ({ home: homePanel, shop: shopPanel, realty: realtyPanel, room: roomPanel, video: videoPanel, profile: profilePanel })[name]();
   $('panel').hidden = false;
   if (name === 'profile') bindProfile();
+  paintPics();
+  if (name === 'home') startYard();
+}
+const ph = (title, sub, col) => `<div class="ph" style="--hc:${col}"><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>`;
+function fitCanvas(cv) { const w = cv.clientWidth || 200, h = cv.clientHeight || 96; cv.width = w * 2; cv.height = h * 2; const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); return [c, w, h]; }
+function paintPics() {
+  body.querySelectorAll('canvas[data-pet]').forEach(cv => { const [c, w, h] = fitCanvas(cv); const br = P.BREEDS[+cv.dataset.pet]; A.drawAnimal(c, w / 2, h - 14, br, 1, false, 0, { scale: 1.7, perched: true }); });
+  body.querySelectorAll('canvas[data-item]').forEach(cv => { const [c, w, h] = fitCanvas(cv); drawIcon(c, cv.dataset.item, w, h); });
+  body.querySelectorAll('canvas[data-home]').forEach(cv => { const [c, w, h] = fitCanvas(cv); drawHomePic(c, cv.dataset.home, w, h); });
+  body.querySelectorAll('canvas[data-kid]').forEach(cv => {
+    const [c, w, h] = fitCanvas(cv);
+    const look = cv.dataset.kid === 'jo' ? { skin: '#e0ac69', hair: '#7a4ab5', shirt: '#5aa469', pants: '#3b4a6a', style: 'bun' } : S.look;
+    c.save(); c.translate(w / 2, h - 8); const k = (h - 10) / 72; c.scale(k, k); A.drawKid(c, 0, 0, look, 1, 0, false, 1, {}); c.restore();
+  });
+}
+const HOME_PICS = {
+  studio: { type: 'apt', x: 0, y: 0, w: 150, h: 150, color: '#e0b04a' }, apt: { type: 'apt', x: 0, y: 0, w: 210, h: 200, color: '#8a8fa8' },
+  town: { type: 'house', x: 0, y: 0, w: 200, h: 160, color: '#e57c5b' }, pool: { type: 'house', x: 0, y: 0, w: 220, h: 160, color: '#5f86c9' },
+  ranch: { type: 'house', x: 0, y: 0, w: 260, h: 170, color: '#b5482c' }, mansion: { type: 'house', x: 0, y: 0, w: 300, h: 200, color: '#9c6bc0' },
+};
+function drawHomePic(c, id, w, h) {
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#bfe6fb'); g.addColorStop(0.62, '#e4f5fc'); g.addColorStop(0.62, '#8ccc6c'); g.addColorStop(1, '#7cbd5e');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const b = HOME_PICS[id], spr = A.buildingSprite(b), home = homeOf(id);
+  const sw2 = b.w + 100, sh2 = b.h + 120, k = Math.min((w * 0.62) / sw2, (h * 0.96) / sh2);
+  c.drawImage(spr.cv, w * 0.3 - sw2 * k / 2, h - sh2 * k + 4, sw2 * k, sh2 * k);
+  if (home.features.includes('pool')) { A.RR(c, w * 0.66, h * 0.68, w * 0.3, h * 0.24, 10, '#fffaf0', 2); A.RR(c, w * 0.68, h * 0.72, w * 0.26, h * 0.16, 7, '#5fc3ee', 1.6); }
+  if (home.features.includes('doghouse')) A.drawDecor(c, { k: 'doghouse', x: w * 0.75, y: h * 0.66 }, 0);
+  if (home.features.includes('barn')) { A.RR(c, w * 0.84, h * 0.3, w * 0.13, h * 0.3, 2, '#c4443a', 2); }
+}
+function drawIcon(c, id, w, h) {
+  c.fillStyle = '#eaf6e0'; c.fillRect(0, 0, w, h);
+  const x = w / 2, y = h / 2 + 4;
+  const R = A.RR, E = A.E, C = A.Ci, Pl = A.poly;
+  switch (id) {
+    case 'food': R(c, x - 22, y - 30, 44, 54, 8, '#ff7a59', 2.4); R(c, x - 22, y - 36, 44, 12, 4, '#d9573a', 2.2); C(c, x, y, 13, '#fff7e8', 2); A.pawPrint(c, x, y + 2, 9, '#ff7a59'); break;
+    case 'shampoo': R(c, x - 16, y - 24, 32, 46, 10, '#8fd3f4', 2.4); R(c, x - 6, y - 36, 12, 13, 3, '#fff', 2); C(c, x, y, 8, '#fff', 0); for (const [bx, by, r] of [[22, -26, 6], [30, -12, 4], [-26, -20, 5]]) C(c, x + bx, y + by, r, 'rgba(255,255,255,.9)', 1.6); break;
+    case 'treats': for (const dx of [-14, 12]) { c.save(); c.translate(x + dx, y - 2); c.rotate(dx > 0 ? 0.5 : -0.4); R(c, -16, -5, 32, 10, 5, '#e8c890', 2); for (const ex of [-16, 16]) for (const ey of [-5, 5]) C(c, ex, ey, 5.5, '#e8c890', 2); R(c, -15, -4, 30, 8, 4, '#e8c890', 0); c.restore(); } break;
+    case 'net': c.save(); c.translate(x, y); c.rotate(-0.6); R(c, -3, 0, 6, 38, 3, '#b07848', 2.2); E(c, 0, -14, 18, 15, 'rgba(255,255,255,.6)', 2.4); c.beginPath(); for (let i = -12; i <= 12; i += 6) { c.moveTo(i, -28); c.lineTo(i, 0); c.moveTo(-18, -14 + i); c.lineTo(18, -14 + i); } c.lineWidth = 1; c.strokeStyle = '#7a6650'; c.stroke(); c.restore(); break;
+    case 'sneakers': R(c, x - 28, y - 4, 56, 18, 9, '#fff', 2.4); R(c, x - 24, y - 20, 30, 22, 10, '#ff7a59', 2.4); R(c, x - 28, y + 8, 56, 7, 3, '#5aa469', 2); for (let i = 0; i < 3; i++) R(c, x - 18 + i * 7, y - 16, 4, 10, 2, '#fff', 0); Pl(c, [[x + 18, y - 14], [x + 32, y - 20], [x + 26, y - 8]], '#ffc94d', 1.6); break;
+    case 'ball': C(c, x, y - 4, 22, '#ff7a59', 2.4); c.save(); c.beginPath(); c.arc(x, y - 4, 22, 0, 6.283); c.clip(); c.fillStyle = '#ffc94d'; c.fillRect(x - 22, y - 10, 44, 10); c.restore(); C(c, x - 8, y - 14, 5, 'rgba(255,255,255,.6)', 0); break;
+    case 'frisbee': E(c, x, y, 30, 12, '#5a8fd6', 2.4); E(c, x, y - 3, 20, 7, '#8fd3f4', 1.6); break;
+    case 'collar': E(c, x, y, 24, 16, 'rgba(0,0,0,0)', 0); c.beginPath(); c.ellipse(x, y, 24, 14, 0, 0, 6.283); c.lineWidth = 10; c.strokeStyle = '#3b2a20'; c.stroke(); c.lineWidth = 6; c.strokeStyle = '#ff7a59'; c.stroke(); C(c, x, y + 16, 7, '#ffc94d', 2); for (let i = 0; i < 6; i++) C(c, x + Math.cos(i) * 24, y + Math.sin(i) * 14, 1.6, '#fff', 0); break;
+    case 'gnome': R(c, x - 12, y - 6, 24, 26, 8, '#5a8fd6', 2.2); C(c, x, y - 12, 10, '#f1c27d', 2.2); E(c, x, y - 5, 9, 7, '#fff', 2); Pl(c, [[x - 13, y - 16], [x, y - 44], [x + 13, y - 16]], '#e2574c', 2.2); break;
+    case 'flowers': A.drawDecor(c, { k: 'flowers', x, y: y + 18, n: 5 }, 0); R(c, x - 30, y + 16, 60, 10, 4, '#b07848', 2); break;
+    case 'lights': c.beginPath(); for (let i = 0; i <= w; i += 6) c.lineTo(i, y - 16 + Math.sin(i / w * 6.28) * 10); c.lineWidth = 1.6; c.strokeStyle = '#3b2a20'; c.stroke(); for (let i = 0; i < 7; i++) { const lx = (i + 0.5) * w / 7; C(c, lx, y - 8 + Math.sin(lx / w * 6.28) * 10, 6, ['#ffd84a', '#ff7a59', '#7fd6f7', '#9be07a'][i % 4], 1.6); } break;
+    case 'statue': R(c, x - 20, y + 4, 40, 20, 3, '#c9c4ba', 2.2); E(c, x, y - 4, 18, 11, '#b8b2a6', 2.2); C(c, x + 14, y - 16, 10, '#b8b2a6', 2.2); E(c, x + 8, y - 22, 4, 7, '#a8a296', 1.6); break;
+  }
+}
+let yardState = {}, yardRaf = 0;
+function startYard() {
+  cancelAnimationFrame(yardRaf);
+  const cv = $('yardCv'); if (!cv) return;
+  const view = homeView;
+  const loop = now => {
+    if (panelOpen !== 'home' || homeView !== view || !cv.isConnected) return;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== w * 2) { cv.width = w * 2; cv.height = h * 2; }
+    const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0);
+    A.drawYard(c, w, h, homeOf(view), S.pets.filter(p => p.home === view), S.decor, now / 1000, yardState);
+    yardRaf = requestAnimationFrame(loop);
+  };
+  yardRaf = requestAnimationFrame(loop);
 }
 function refreshRoomPanel() { if (panelOpen === 'room') openPanel('room'); }
-const invRow = () => `<div class="inv"><span>Meals: ${S.inv.meals}</span><span>Baths: ${S.inv.washes}</span><span>Treats: ${S.inv.treats}</span><span>Collars: ${S.inv.collars}</span><span>Apples: ${S.fruit.apple}</span><span>Oranges: ${S.fruit.orange}</span></div>`;
+const invRow = () => `<div class="inv"><span>Meals <b>${S.inv.meals}</b></span><span>Baths <b>${S.inv.washes}</b></span><span>Treats <b>${S.inv.treats}</b></span><span>Collars <b>${S.inv.collars}</b></span><span>Apples <b>${S.fruit.apple}</b></span><span>Oranges <b>${S.fruit.orange}</b></span></div>`;
 
-function yardSVG(home, pets) {
-  const f = home.features, apt = home.kind === 'apartment';
-  let s = `<svg class="yard" viewBox="0 0 600 220" role="img" aria-label="${esc(home.name)} with ${pets.length} pets">`;
-  if (apt) {
-    s += `<rect width="600" height="220" fill="#f4e3c8"/><rect y="160" width="600" height="60" fill="#c9a77a"/>`;
-    s += `<rect x="40" y="30" width="140" height="100" fill="#a9d8f2" stroke="#fff" stroke-width="6"/><rect x="420" y="30" width="140" height="100" fill="#a9d8f2" stroke="#fff" stroke-width="6"/>`;
-    s += `<rect x="240" y="120" width="120" height="50" rx="10" fill="#e0634f"/><ellipse cx="300" cy="185" rx="60" ry="12" fill="#e57c5b"/>`;
-    if (f.includes('balcony')) s += `<rect x="420" y="130" width="140" height="10" fill="#7a5230"/><g stroke="#7a5230" stroke-width="4">${[0, 1, 2, 3, 4, 5].map(i => `<line x1="${430 + i * 25}" y1="130" x2="${430 + i * 25}" y2="100"/>`).join('')}</g><circle cx="540" cy="95" r="14" fill="#4fb35a"/>`;
-  } else {
-    s += `<rect width="600" height="220" fill="#8fd17a"/><rect width="600" height="40" fill="#a9d8f2"/>`;
-    s += `<g fill="#fffaf0" stroke="#c9b48a">${Array.from({ length: 24 }, (_, i) => `<rect x="${i * 25 + 2}" y="30" width="18" height="40" rx="4"/>`).join('')}</g>`;
-    if (f.includes('doghouse')) s += `<rect x="40" y="110" width="80" height="60" fill="#e0634f"/><polygon points="30,112 80,75 130,112" fill="#8a3a2a"/><path d="M65 170v-30a15 15 0 0 1 30 0v30z" fill="#3a2314"/>`;
-    if (f.includes('pool')) s += `<rect x="380" y="120" width="190" height="80" rx="20" fill="#fff"/><rect x="390" y="128" width="170" height="64" rx="16" fill="#4fc3f0"/><path d="M400 150q20 -8 40 0t40 0t40 0t30 0" stroke="#fff" stroke-width="3" fill="none"/>`;
-    if (f.includes('barn')) s += `<rect x="170" y="60" width="110" height="80" fill="#b5482c"/><polygon points="160,62 225,30 290,62" fill="#7a2a1a"/><rect x="205" y="95" width="40" height="45" fill="#fff" opacity=".8"/>`;
-    if (f.includes('fountain')) s += `<ellipse cx="320" cy="90" rx="34" ry="12" fill="#c9c4ba"/><rect x="314" y="62" width="12" height="28" fill="#c9c4ba"/><path d="M320 62q-20 -20 -30 10M320 62q20 -20 30 10" stroke="#4fc3f0" stroke-width="4" fill="none"/>`;
-  }
-  if (S.decor.gnome) s += `<polygon points="150,190 160,160 170,190" fill="#e23b3b"/><circle cx="160" cy="185" r="6" fill="#f1c27d"/><rect x="152" y="190" width="16" height="12" fill="#3a7bd5"/>`;
-  if (S.decor.flowers) s += `<rect x="190" y="195" width="120" height="16" rx="6" fill="#7a5230"/>${[0, 1, 2, 3, 4, 5].map(i => `<circle cx="${200 + i * 20}" cy="192" r="7" fill="${i % 2 ? '#ff8fb1' : '#ffd84a'}"/>`).join('')}`;
-  if (S.decor.lights) s += `<path d="M0 18q75 20 150 0t150 0t150 0t150 0" stroke="#3a3f46" fill="none"/>${Array.from({ length: 12 }, (_, i) => `<circle cx="${i * 50 + 25}" cy="${20 + (i % 3) * 4}" r="5" fill="${['#ffd84a', '#ff6f59', '#4fc3f0'][i % 3]}"/>`).join('')}`;
-  if (S.decor.statue) s += `<rect x="330" y="170" width="40" height="30" fill="#c9c4ba"/><ellipse cx="350" cy="160" rx="18" ry="12" fill="#b8b2a6"/><circle cx="366" cy="148" r="9" fill="#b8b2a6"/>`;
-  pets.slice(0, 12).forEach((p, i) => {
-    const br = P.BREEDS[p.b], x = 60 + (i * 97) % 500, y = 150 + (i % 3) * 18 - (br.species === 'bird' ? 50 : 0);
-    s += `<g><ellipse cx="${x}" cy="${y}" rx="${br.species === 'dog' ? 16 : 11}" ry="9" fill="${br.color}" stroke="#1d2b24" stroke-width="2"/><circle cx="${x + 13}" cy="${y - 8}" r="7" fill="${br.color}" stroke="#1d2b24" stroke-width="2"/><circle cx="${x + 15}" cy="${y - 9}" r="1.6" fill="#1d2b24"/>${p.collar ? `<rect x="${x + 6}" y="${y - 3}" width="10" height="3" fill="#ff6f59"/>` : ''}<text x="${x}" y="${y + 24}" font-size="12" text-anchor="middle" font-family="Fredoka, sans-serif" fill="#1d2b24">${esc(p.name)}</text></g>`;
-  });
-  return s + '</svg>';
-}
-
-function needBar(label, v) { return `<span>${label}</span><i><i style="width:${Math.round(v)}%"></i></i>`; }
+function needBar(label, v) { return `<span>${label}</span><i class="${v < 35 ? 'low' : ''}"><i style="width:${Math.round(v)}%"></i></i>`; }
 function petCard(p) {
   const br = P.BREEDS[p.b], sp = P.SPECIES[br.species];
-  return `<div class="item" data-pet="${p.id}">
+  return `<div class="item">
+    <canvas class="pic" data-pet="${br.i}" aria-hidden="true"></canvas>
     <h4>${esc(p.name)} <span class="muted">${esc(br.name)} ${esc(sp.name.toLowerCase())}</span></h4>
     <div>${br.rare ? '<span class="tag rare">Rare</span> ' : ''}${br.night ? '<span class="tag night">Night</span> ' : ''}${p.collar ? '<span class="tag">Sparkly collar</span>' : ''}</div>
     <div class="needs" data-needs="${p.id}">${needBar('Food', p.hunger)}${needBar('Clean', p.clean)}${needBar('Fun', p.fun)}</div>
@@ -909,11 +792,10 @@ function petCard(p) {
 function homePanel() {
   if (!homeView || !S.homes.includes(homeView)) homeView = S.activeHome;
   const home = homeOf(homeView), pets = S.pets.filter(p => p.home === homeView);
-  return `<h2>${esc(home.name)}</h2>
-    <p class="muted">${esc(home.blurb)} Room for ${home.cap} pets. Pets here earn ${home.mult}x. You own ${S.homes.length} home${S.homes.length > 1 ? 's' : ''} forever.</p>
-    ${S.homes.length > 1 ? `<div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${S.homes.map(id => `<button class="b ${id === homeView ? 'go' : 'alt'}" data-act="view" data-id="${id}">${esc(homeOf(id).name)}</button>`).join('')}</div>` : ''}
-    ${yardSVG(home, pets)}
-    <p><b>Jo the babysitter</b> looks after your pets while you are out or offline, so they never go hungry. Pets earn money all the time, even when you are offline (up to ${OFFLINE_CAP_H} hours at a time). Right now you earn about <b>$${totalRate().toFixed(0)} an hour</b>.</p>
+  return `${ph(esc(home.name), `${esc(home.blurb)} Room for ${home.cap} pets. Pets here earn ${home.mult}x.`, 'var(--coral)')}
+    ${S.homes.length > 1 ? `<div class="tabs">${S.homes.map(id => `<button class="b ${id === homeView ? 'go' : 'alt'}" data-act="view" data-id="${id}">${esc(homeOf(id).name)}</button>`).join('')}</div>` : ''}
+    <canvas class="yard" id="yardCv" style="aspect-ratio:5/2" role="img" aria-label="${esc(home.name)} with ${pets.length} pets"></canvas>
+    <div class="jo"><canvas data-kid="jo" aria-hidden="true"></canvas><div><b>Jo the babysitter</b> looks after your pets while you're out or offline, so they never go hungry. Pets keep earning while you're offline, for up to ${OFFLINE_CAP_H} hours. Right now you earn about <b>$${totalRate().toFixed(0)} an hour</b>.</div></div>
     ${invRow()}
     <h3>Pets here (${pets.length}/${home.cap})</h3>
     ${pets.length ? `<div class="grid">${pets.map(petCard).join('')}</div>` : '<p class="muted">No pets here yet. Go catch some in the city!</p>'}`;
@@ -957,33 +839,33 @@ function care(p, act) {
 
 function shopPanel() {
   const fruit = S.fruit.apple + S.fruit.orange;
-  return `<h2>Pet Shop</h2><p class="muted">You have $${fmt(S.money)}. Supplies for your pets, tools for catching, and decorations for your yard.</p>
+  return `${ph('Pet Shop', `You have $${fmt(S.money)}. Supplies for your pets, tools for catching, and decorations for your yard.`, 'var(--leaf)')}
     ${invRow()}
-    <div class="item" style="margin-bottom:10px"><h4>Sell fruit</h4><p class="muted">Apples and oranges sell for $2 each. You have ${fruit}.</p><div class="row"><button class="b go" data-act="sellfruit" ${fruit ? '' : 'disabled'}>Sell all for $${fruit * 2}</button></div></div>
+    <div class="item" style="margin-bottom:12px;flex-direction:row;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:180px"><h4>Sell fruit</h4><p class="muted" style="margin:0">Apples and oranges sell for $2 each. You have ${fruit}.</p></div><button class="b go" data-act="sellfruit" ${fruit ? '' : 'disabled'}>Sell all for $${fruit * 2}</button></div>
     <div class="grid">${P.SHOP.map(it => {
       const owned = (it.perm && S.perms[it.perm]) || (it.decor && S.decor[it.decor]);
-      return `<div class="item"><h4>${esc(it.name)}</h4><p class="muted">${esc(it.desc)}</p><div class="row">${owned ? '<span class="tag">Owned</span>' : `<button class="b" data-act="buy" data-id="${it.id}" ${S.money >= it.price ? '' : 'disabled'}>Buy $${fmt(it.price)}</button>`}</div></div>`;
+      return `<div class="item"><canvas class="pic" data-item="${it.id}" aria-hidden="true"></canvas><h4>${esc(it.name)}</h4><p class="muted" style="margin:0">${esc(it.desc)}</p><div class="row">${owned ? '<span class="tag own">Owned</span>' : `<button class="b" data-act="buy" data-id="${it.id}" ${S.money >= it.price ? '' : 'disabled'}>Buy $${fmt(it.price)}</button>`}</div></div>`;
     }).join('')}</div>`;
 }
 function realtyPanel() {
-  return `<h2>Home Store</h2><p class="muted">Buy a home once and keep it forever. Every home adds room for more pets, and bigger homes make pets earn more. You have $${fmt(S.money)}.</p>
+  return `${ph('Home Store', `Buy a home once and keep it forever. Each one adds room for pets, and bigger homes make pets earn more. You have $${fmt(S.money)}.`, 'var(--sun-d)')}
     <div class="grid">${P.HOMES.map(h => {
       const own = S.homes.includes(h.id);
-      return `<div class="item"><h4>${esc(h.name)}</h4><p class="muted">${esc(h.blurb)}</p>
+      return `<div class="item"><canvas class="pic" data-home="${h.id}" style="height:120px" aria-hidden="true"></canvas><h4>${esc(h.name)}</h4><p class="muted" style="margin:0">${esc(h.blurb)}</p>
         <div class="muted">Room for ${h.cap} pets. Pets earn ${h.mult}x.${h.features.length ? ' Has: ' + h.features.join(', ') + '.' : ''}</div>
-        <div class="row">${own ? (S.activeHome === h.id ? '<span class="tag">Main home</span>' : `<button class="b alt" data-act="main" data-id="${h.id}">Make main home</button>`)
+        <div class="row">${own ? (S.activeHome === h.id ? '<span class="tag own">Main home</span>' : `<button class="b alt" data-act="main" data-id="${h.id}">Make main home</button>`)
           : `<button class="b go" data-act="buyhome" data-id="${h.id}" ${S.money >= h.price ? '' : 'disabled'}>Buy $${fmt(h.price)}</button>`}</div></div>`;
     }).join('')}</div>`;
 }
 function roomPanel() {
   const people = [...others.values()];
-  return `<h2>Friends</h2>
+  return `${ph('Friends', inLobby ? 'You are in Town, the public room.' : 'You are in private room ' + esc(roomCode) + '.', 'var(--sky-d)')}
     <p>You are in <b>${inLobby ? 'Town (public)' : 'private room ' + esc(roomCode)}</b>. ${inLobby ? 'Everyone playing Pawville can be here.' : 'Only people with this code can join.'}</p>
     <h3>Here now (${people.length + 1})</h3>
     <p>${[`${esc(S.name)} (you)`, ...people.map(o => esc(o.name))].join(', ')}</p>
     <h3>Play with friends</h3>
     <p class="muted">Make a private room, then tell your friends the code. Video chat works in private rooms.</p>
-    <div class="row" style="display:flex;gap:6px;flex-wrap:wrap">
+    <div class="row">
       <button class="b go" data-act="newroom">Make a private room</button>
       ${inLobby ? '' : '<button class="b alt" data-act="town">Back to Town</button>'}
     </div>
@@ -992,9 +874,9 @@ function roomPanel() {
     <p class="muted">Be kind. Never share your real name, address, school or phone number in chat.</p>`;
 }
 function videoPanel() {
-  if (inLobby) return `<h2>Video chat</h2><p>Video chat only works in private rooms, so you only see friends you invited.</p><button class="b go" data-act="newroom">Make a private room</button> <button class="b alt" data-act="gofriends">Join a friend's room</button>`;
-  if (!videoOK) return `<h2>Video chat</h2><p>Video chat is not turned on for this server yet.</p>`;
-  return `<h2>Video chat</h2><p>Start a video call with everyone in room <b>${esc(roomCode)}</b>. Your browser will ask to use your camera and microphone.</p>
+  if (inLobby) return `${ph('Video chat', '', 'var(--grape)')}<p>Video chat only works in private rooms, so you only see friends you invited.</p><button class="b go" data-act="newroom">Make a private room</button> <button class="b alt" data-act="gofriends">Join a friend's room</button>`;
+  if (!videoOK) return `${ph('Video chat', '', 'var(--grape)')}<p>Video chat is not turned on for this server yet.</p>`;
+  return `${ph('Video chat', '', 'var(--grape)')}<p>Start a video call with everyone in room <b>${esc(roomCode)}</b>. Your browser will ask to use your camera and microphone.</p>
     <p class="muted">Only video chat with people you know.</p><button class="b go" data-act="startvideo">Start video call</button>`;
 }
 const SKINS = ['#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#6b4226'];
@@ -1004,8 +886,9 @@ const PANTS = ['#2b3a55', '#2b2b2b', '#5a4030', '#4a4a6a', '#3a5a8a', '#c96f8f']
 function sw(key, list) { return `<div class="swatches">${list.map(c => `<button data-look="${key}" data-c="${c}" style="background:${c}" class="${S.look[key] === c ? 'on' : ''}" aria-label="${key} color ${c}"></button>`).join('')}</div>`; }
 function profilePanel() {
   const st = S.stats;
-  return `<h2>Me</h2>
-    <label>Nickname <input id="nameInput" maxlength="16" value="${esc(S.name)}"></label>
+  return `${ph('Me', 'Change how you look and see your stats.', '#e2789a')}
+    <div class="avatar"><canvas data-kid="me" aria-hidden="true"></canvas><div style="flex:1;min-width:200px">
+    <label>Nickname <input id="nameInput" maxlength="16" value="${esc(S.name)}"></label></div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
       <div><b>Skin</b>${sw('skin', SKINS)}</div><div><b>Hair</b>${sw('hair', HAIRS)}</div>
       <div><b>Shirt</b>${sw('shirt', SHIRTS)}</div><div><b>Pants</b>${sw('pants', PANTS)}</div>
@@ -1022,7 +905,7 @@ function profilePanel() {
     <h3>Back up your progress</h3>
     <p class="muted">Your progress is saved in this browser. Copy this code to move it to another device.</p>
     <textarea id="saveCode" readonly>${esc(btoa(unescape(encodeURIComponent(JSON.stringify(S)))))}</textarea>
-    <div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+    <div class="row" style="margin-top:6px">
       <button class="b" data-act="copysave">Copy code</button>
       <button class="b alt" data-act="loadsave">Load a code</button>
       <button class="b red" data-act="reset">Start over</button>
@@ -1030,7 +913,7 @@ function profilePanel() {
 }
 function bindProfile() {
   $('nameInput').addEventListener('change', e => { S.name = e.target.value.trim().slice(0, 16) || S.name; sendLook(); });
-  $('styleSel').addEventListener('change', e => { S.look.style = e.target.value; sendLook(); });
+  $('styleSel').addEventListener('change', e => { S.look.style = e.target.value; sendLook(); paintPics(); });
 }
 function sendLook() { save(); send({ t: 'look', look: S.look, name: S.name, level: level() }); }
 
@@ -1108,6 +991,26 @@ $('videoMin').addEventListener('click', () => { const w = $('videoWrap'); w.clas
 
 // ================= Start =================
 $('startName').value = S.name;
+function drawStartArt() {
+  const cv = $('startArt'); if (!cv || $('start').hidden) return;
+  const w = innerWidth, h = innerHeight; cv.width = w * DPR; cv.height = h * DPR;
+  const c = cv.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#7fcdf2'); g.addColorStop(0.6, '#cdeefb'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  A.Ci(c, w * 0.82, h * 0.16, 46, '#ffd84a', 3); A.Ci(c, w * 0.82, h * 0.16, 34, '#ffe68a', 0);
+  for (const [cx, cy, k] of [[0.15, 0.14, 1], [0.55, 0.1, 0.8], [0.35, 0.26, 0.6]]) { for (const [dx, dy, r] of [[-30, 0, 24], [0, -12, 30], [32, 0, 22]]) A.Ci(c, w * cx + dx * k, h * cy + dy * k, r * k, '#fff', 2.4); for (const [dx, dy, r] of [[-30, 0, 24], [0, -12, 30], [32, 0, 22]]) A.Ci(c, w * cx + dx * k, h * cy + dy * k, r * k - 2.4, '#fff', 0); }
+  A.E(c, w * 0.2, h * 0.86, w * 0.55, h * 0.3, '#7cbd5e', 3); A.E(c, w * 0.85, h * 0.9, w * 0.55, h * 0.32, '#8ccc6c', 3);
+  c.fillStyle = '#8ccc6c'; c.fillRect(0, h * 0.86, w, h);
+  const k = clamp(Math.min(w, h) / 600, 0.7, 1.6), gy = h * 0.9;
+  A.drawTree(c, { id: 4, x: w * 0.08, y: gy - 10, fruit: 'apple' }, 0, true, false, false);
+  A.drawTree(c, { id: 3, x: w * 0.93, y: gy - 6, fruit: null }, 0, false, false, false);
+  const cast = [['dog', 'Corgi'], ['cat', 'Tabby'], ['rabbit', 'Holland Lop'], ['hamster', 'Syrian'], ['bird', 'Parakeet'], ['turtle', 'Box Turtle'], ['ferret', 'Sable'], ['dog', 'Dalmatian'], ['guineapig', 'Abyssinian']];
+  cast.forEach(([sp, name], i) => {
+    const br = P.BREEDS.find(b => b.species === sp && b.name === name);
+    const x = w * (0.1 + i / (cast.length - 1) * 0.8), y = gy + (i % 2) * 18 * k;
+    A.drawAnimal(c, x, y, br, i < cast.length / 2 ? 1 : -1, false, i, { scale: 1.6 * k, perched: sp === 'bird' });
+  });
+}
+drawStartArt(); addEventListener('resize', drawStartArt);
 function begin() {
   const n = $('startName').value.trim().slice(0, 16);
   if (!n) { $('startName').focus(); toast('Pick a nickname first.'); return; }
@@ -1118,7 +1021,7 @@ function begin() {
     addMoney(offlineReport.earned);
     const r = offlineReport, hrs = r.hours >= 1 ? `${Math.floor(r.hours)} hour${r.hours >= 2 ? 's' : ''}` : `${Math.round(r.hours * 60)} minutes`;
     panelOpen = 'report';
-    body.innerHTML = `<h2>Welcome back!</h2><p>You were away for ${hrs}. Jo the babysitter looked after your pets.</p>
+    body.innerHTML = `${ph('Welcome back!', '', 'var(--leaf)')}<p>You were away for ${hrs}. Jo the babysitter looked after your pets.</p>
       <div class="stats"><div>Money earned<b>$${fmt(r.earned)}</b></div><div>Meals Jo gave<b>${r.fed}</b></div><div>Baths<b>${r.washed}</b></div><div>Play times<b>${r.played}</b></div></div>
       ${r.capped ? `<p class="muted">Pets earn for up to ${OFFLINE_CAP_H} hours while you are offline.</p>` : ''}
       <button class="b go" onclick="document.getElementById('closePanel').click()">Thanks, Jo!</button>`;

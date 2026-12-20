@@ -50,5 +50,6 @@ The free Render plan sleeps after about 15 minutes with no visitors. The next vi
 
 - `server.js`: web server, multiplayer rooms, shared pet roaming, chat filter, and Whereby room creation.
 - `public/data.js`: breeds, speeds, pay, homes, shop items and the city map. Edit this to rebalance the game.
+- `public/art.js`: all the cartoon drawing: kids, pets, houses, trees, the ground and the backyard scene.
 - `public/game.js`: the game you see and play.
 - `public/style.css`, `public/index.html`: screen layout.

@@ -38,6 +38,35 @@
    [2120, 1320], [2940, 1340], [80, 2100], [900, 2120], [2140, 2120], [2940, 2100], [700, 820], [2560, 1300]]
     .forEach(([x, y]) => TREES.push({ id: tid++, x, y, fruit: null }));
 
+
+  // Garden paths from each front door toward the street: [x, y, w, h]
+  const PATHS = [];
+  for (const b of BUILDINGS) {
+    if (b.type === 'pond') continue;
+    const bottom = b.y + b.h;
+    const road = ROADS.filter(r => r[2] > r[3] && r[1] >= bottom).sort((a, c) => a[1] - c[1])[0];
+    const end = road ? road[1] - 20 : bottom + 70;
+    PATHS.push([b.x + b.w / 2 - 19, bottom - 4, 38, end - bottom + 4]);
+  }
+
+  // Decorations drawn around the city (they don't block walking).
+  const DECOR = [
+    { k: 'bench', x: 1185, y: 1060 }, { k: 'bench', x: 1815, y: 1060 }, { k: 'picnic', x: 1700, y: 1395 },
+    { k: 'slide', x: 760, y: 1010 }, { k: 'swings', x: 830, y: 1230 }, { k: 'sandbox', x: 660, y: 1360 },
+    { k: 'doghouse', x: 610, y: 1110 },
+    { k: 'hydrant', x: 955, y: 655 }, { k: 'hydrant', x: 2095, y: 655 }, { k: 'hydrant', x: 955, y: 1425 }, { k: 'hydrant', x: 2095, y: 1555 },
+    { k: 'sign', x: 1110, y: 1590, text: 'Orchard' }, { k: 'sign', x: 1110, y: 830, text: 'Park' }, { k: 'sign', x: 2140, y: 1150, text: 'Shops' },
+    { k: 'rock', x: 900, y: 560, r: 12 }, { k: 'rock', x: 2950, y: 1250, r: 10 }, { k: 'rock', x: 60, y: 2000, r: 14 }, { k: 'rock', x: 1900, y: 1960, r: 9 },
+    { k: 'flowers', x: 1500, y: 1260, n: 8 }, { k: 'flowers', x: 2580, y: 1200, n: 6 }, { k: 'flowers', x: 470, y: 1280, n: 7 },
+  ];
+  BUILDINGS.forEach((b, i) => {
+    if (b.type === 'house' || b.type === 'home') DECOR.push({ k: 'mailbox', x: b.x + b.w / 2 - 42, y: b.y + b.h + 36, c: ['#e2574c', '#5a8fd6', '#5aa469', '#ffc94d'][i % 4] });
+  });
+  [[40, 40], [940, 40], [1110, 40], [1940, 40], [2110, 40], [2960, 40], [40, 640], [460, 620], [1550, 600], [2560, 620], [40, 820], [940, 820],
+   [2120, 820], [2960, 820], [40, 1400], [2960, 1400], [40, 1580], [940, 1580], [2960, 1580], [460, 2150], [2620, 2150], [1960, 2150], [2960, 2160],
+   [1110, 1420], [1940, 820], [700, 1420], [2130, 1420], [2600, 1400]]
+    .forEach(([x, y], i) => DECOR.push({ k: 'bush', x, y, r: 12 + (i % 3) * 3, c: ['#4f9e57', '#5aa469', '#46905a'][i % 3], f: [null, '#ff8fb1', '#ffd84a', null, '#b48cf0'][i % 5] }));
+
   const LAMPS = [];
   for (let x = 150; x < W; x += 400) { LAMPS.push([x, 665]); LAMPS.push([x, 1425]); }
 
@@ -179,7 +208,7 @@
   const DAY_LENGTH = 600; // seconds for a full day and night
   const NIGHT_START = 0.68; // fraction of the day when night begins
 
-  const PAW = { W, H, ROADS, BUILDINGS, TREES, LAMPS, SPECIES, WEATHER_LINES, BREEDS, HOMES, SHOP, MAX_MONEY, DAY_LENGTH, NIGHT_START };
+  const PAW = { W, H, ROADS, BUILDINGS, TREES, LAMPS, PATHS, DECOR, SPECIES, WEATHER_LINES, BREEDS, HOMES, SHOP, MAX_MONEY, DAY_LENGTH, NIGHT_START };
 
   PAW.blocked = function (x, y, r, flying) {
     if (x < r || y < r || x > W - r || y > H - r) return true;
