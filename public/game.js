@@ -129,7 +129,7 @@ const LOOKS = [
 ];
 const npcs = KID_NAMES.map((name, i) => {
   let x, y; do { x = 100 + Math.random() * (P.W - 200); y = 100 + Math.random() * (P.H - 200); } while (P.blocked(x, y, 16));
-  return { name, look: LOOKS[i], x, y, tx: x, ty: y, dir: 1, walk: 0, wait: Math.random() * 4, bubble: null, bubbleT: 0, talkIn: 8 + Math.random() * 20 };
+  return { name, look: { ...LOOKS[i], tool: i % 2 ? 'net' : null }, x, y, tx: x, ty: y, dir: 1, walk: 0, wait: Math.random() * 4, bubble: null, bubbleT: 0, talkIn: 8 + Math.random() * 20 };
 });
 
 // ================= Networking =================
@@ -151,7 +151,7 @@ function onMsg(m) {
   switch (m.t) {
     case 'welcome':
       if (m.room !== roomCode) closeVideo();
-      myId = m.id; roomCode = m.room; inLobby = m.lobby; videoOK = m.video; S.room = m.room;
+      myId = m.id; roomCode = m.room; firstTick = true; inLobby = m.lobby; videoOK = m.video; S.room = m.room;
       others.clear(); poops.clear(); animals.clear();
       for (const p of m.players) if (p.id !== myId) others.set(p.id, { ...p, x: 420, y: 1190, dx: 420, dy: 1190, dir: 1, walk: 0 });
       for (const p of m.poops) poops.set(p.id, p);
@@ -161,6 +161,8 @@ function onMsg(m) {
       break;
     case 'tick': {
       clockBase = m.c; clockAt = performance.now();
+      if (m.w && m.w !== S.weather) weatherChanged(m.w, !firstTick);
+      firstTick = false; weatherLeft = m.wl || 0;
       const seen = new Set();
       for (const [id, b, x, y, flee] of m.a) {
         seen.add(id);
@@ -188,10 +190,10 @@ function onMsg(m) {
     case 'emote': { const who = m.id === myId ? me : others.get(m.id); if (who) { who.emote = m.e; who.emoteT = 3; } break; }
     case 'system': log(null, m.text); break;
     case 'caught': onCaught(m); break;
-    case 'miss': toast('It got away! Get closer and try again.'); break;
+    case 'miss': break;
     case 'gone': {
       animals.delete(m.id);
-      const o = others.get(m.by); if (o) { o.bubble = `Caught ${petLabel(P.BREEDS[m.b])}!`; o.bubbleT = 2.5; }
+      const o = others.get(m.by); if (o) { o.swing = 0.4; o.bubble = `Caught ${petLabel(P.BREEDS[m.b])}!`; o.bubbleT = 2.5; }
       break;
     }
     case 'poop': poops.set(m.p.id, m.p); break;
@@ -203,12 +205,17 @@ function onMsg(m) {
 }
 
 // ================= Catching =================
-const reach = () => (S.perms.net ? 98 : 70);
+const toolOf = () => (S.perms.golden ? 'golden' : S.perms.net ? 'bignet' : 'net');
+const reach = () => P.TOOLS[toolOf()].reach;
+const tried = new Map();
 const PET_NAMES = ['Biscuit', 'Pepper', 'Nugget', 'Mochi', 'Luna', 'Max', 'Cocoa', 'Pickles', 'Waffles', 'Ziggy', 'Peanut', 'Daisy', 'Bean', 'Noodle', 'Maple', 'Pip', 'Rocket', 'Sunny', 'Taco', 'Bubbles', 'Clover', 'Mango', 'Pudding', 'Scout'];
 const petLabel = br => { const sp = P.SPECIES[br.species].name.toLowerCase(); const n = br.name.toLowerCase().includes(sp) ? br.name : `${br.name} ${sp}`; return (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n; };
 function tryCatch(a) {
   if (!a) return;
-  send({ t: 'catch', id: a.id, net: !!S.perms.net });
+  const now = performance.now();
+  if (now - (tried.get(a.id) || 0) < 500) return;
+  tried.set(a.id, now); me.swing = 0.4;
+  send({ t: 'catch', id: a.id, tool: toolOf() });
 }
 function onCaught(m) {
   const br = P.BREEDS[m.b], sp = P.SPECIES[br.species];
@@ -217,7 +224,7 @@ function onCaught(m) {
   streak = now - lastCatch < 60 ? streak + 1 : 1; lastCatch = now;
   S.stats.bestStreak = Math.max(S.stats.bestStreak, streak);
   const mult = 1 + Math.min(streak - 1, 10) * 0.1;
-  const pay = Math.round(br.pay * mult * (1 + 0.02 * (level() - 1)) * (br.night ? 1.5 : 1));
+  const pay = Math.round(br.pay * mult * (1 + 0.02 * (level() - 1)) * (br.night ? 1.5 : 1) * (1 + P.TOOLS[toolOf()].bonus));
   S.stats.caught++;
   addMoney(pay); addXP(5);
   float(me.x, me.y - 60, `+$${pay}`);
@@ -359,7 +366,7 @@ function update(dt) {
   }
   const l = Math.hypot(vx, vy);
   if (l > 1) { vx /= l; vy /= l; }
-  const speed = 175 * (S.perms.sneakers ? 1.25 : 1);
+  const speed = 185 * (S.perms.sneakers ? 1.25 : 1) * P.WEATHER[S.weather].speed;
   me.moving = l > 0.1;
   if (me.moving) {
     const nx = me.x + vx * speed * dt, ny = me.y + vy * speed * dt;
@@ -368,6 +375,9 @@ function update(dt) {
     if (Math.abs(vx) > 0.1) me.dir = vx > 0 ? 1 : -1;
     me.walk += dt * 10;
   }
+  // catch automatically when a pet is in reach of your net
+  if (me.swing > 0) me.swing -= dt;
+  for (const a of animals.values()) if (Math.hypot(a.dx - me.x, a.dy - me.y) <= reach()) tryCatch(a);
   if ((posTimer -= dt) <= 0) { posTimer = 0.1; send({ t: 'pos', x: Math.round(me.x), y: Math.round(me.y), dir: me.dir }); }
 
   // auto scoop poop you walk over
@@ -379,7 +389,7 @@ function update(dt) {
   for (const o of others.values()) {
     o.dx += (o.x - o.dx) * k; o.dy += (o.y - o.dy) * k;
     if (o.moving) o.walk += dt * 10;
-    if (o.bubbleT > 0) o.bubbleT -= dt; if (o.emoteT > 0) o.emoteT -= dt;
+    if (o.bubbleT > 0) o.bubbleT -= dt; if (o.emoteT > 0) o.emoteT -= dt; if (o.swing > 0) o.swing -= dt;
   }
   if (me.bubbleT > 0) me.bubbleT -= dt; if (me.emoteT > 0) me.emoteT -= dt;
 
@@ -479,7 +489,7 @@ function drawTree(tr, t) { A.drawTree(ctx, tr, t, tr.fruit ? treeReady(tr) : fal
 
 function drawKid(x, y, look, dir, walk, moving, name, mine, extra) {
   const t = performance.now() / 1000;
-  A.drawKid(ctx, x, y, look, dir, walk, moving, t, { dance: extra && extra.emote === 'dance' && extra.emoteT > 0 });
+  A.drawKid(ctx, x, y, look, dir, walk, moving, t, { dance: extra && extra.emote === 'dance' && extra.emoteT > 0, tool: look.tool, swing: extra && extra.swing > 0 ? extra.swing / 0.4 : 0 });
   ctx.font = `700 13px Fredoka, sans-serif`; ctx.textAlign = 'center';
   const tw = ctx.measureText(name).width + 16;
   A.RR(ctx, x - tw / 2, y - 98, tw, 19, 9.5, mine ? '#ffc94d' : 'rgba(255,247,232,.95)', 2);
@@ -517,12 +527,17 @@ function drawPoop(p) { A.drawPoop(ctx, p, performance.now() / 1000); }
 // ================= Weather =================
 const WEATHERS = [['sunny', 'Sunny'], ['rain', 'Rainy'], ['wind', 'Windy'], ['snow', 'Snowy'], ['storm', 'Thunderstorm']];
 let parts = [], flash = 0, boomIn = 5;
-$('weatherBtn').addEventListener('click', () => {
-  const i = WEATHERS.findIndex(w => w[0] === S.weather);
-  S.weather = WEATHERS[(i + 1) % WEATHERS.length][0]; parts = [];
-  hud(); save();
+let firstTick = true, weatherLeft = 0;
+function weatherChanged(w, announce) {
+  S.weather = w; parts = []; hud();
+  if (!announce) return;
+  toast(`The weather changed: ${P.WEATHER[w].name}! ${P.WEATHER[w].effect}`);
   const vis = [...animals.values()].filter(a => Math.hypot(a.dx - me.x, a.dy - me.y) < 500);
-  if (vis.length) { const a = rnd(vis); a.bubble = rnd(P.WEATHER_LINES[S.weather]); a.bubbleT = 3.5; }
+  if (vis.length) { const a = rnd(vis); a.bubble = rnd(P.WEATHER_LINES[w]); a.bubbleT = 3.5; }
+}
+$('weatherBtn').addEventListener('click', () => {
+  const m = Math.ceil(weatherLeft / 60);
+  toast(`${P.WEATHER[S.weather].name}: ${P.WEATHER[S.weather].effect} The weather changes by itself${weatherLeft ? ` in about ${m} minute${m > 1 ? 's' : ''}` : ''}.`);
 });
 function updateWeather(dt) {
   const w = S.weather, want = { sunny: 0, rain: 160, wind: 40, snow: 120, storm: 240 }[w];
@@ -623,7 +638,7 @@ function frame(now) {
   if (started) list.push([me.y, () => drawKid(me.x, me.y, S.look, me.dir, me.walk, me.moving, S.name || 'You', true, me)]);
   list.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
   // catch range ring
-  if (started && nearestAnimal()) { ctx.strokeStyle = 'rgba(255,111,89,.7)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.ellipse(me.x, me.y, reach(), reach() * 0.6, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); }
+  if (started && [...animals.values()].some(a => Math.hypot(a.dx - me.x, a.dy - me.y) < reach() * 1.8)) { ctx.strokeStyle = 'rgba(255,111,89,.7)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.ellipse(me.x, me.y, reach(), reach() * 0.6, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); }
   if (me.tx != null) { ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(me.tx, me.ty, 12, 6, 0, 0, 6.283); ctx.stroke(); }
   // bubbles on top
   for (const a of animals.values()) if (a.bubbleT > 0 && vis(a.dx, a.dy)) bubble(a.dx, a.dy - (P.BREEDS[a.b].species === 'bird' ? 80 : 52), a.bubble);
@@ -739,7 +754,7 @@ function drawIcon(c, id, w, h) {
     case 'food': R(c, x - 22, y - 30, 44, 54, 8, '#ff7a59', 2.4); R(c, x - 22, y - 36, 44, 12, 4, '#d9573a', 2.2); C(c, x, y, 13, '#fff7e8', 2); A.pawPrint(c, x, y + 2, 9, '#ff7a59'); break;
     case 'shampoo': R(c, x - 16, y - 24, 32, 46, 10, '#8fd3f4', 2.4); R(c, x - 6, y - 36, 12, 13, 3, '#fff', 2); C(c, x, y, 8, '#fff', 0); for (const [bx, by, r] of [[22, -26, 6], [30, -12, 4], [-26, -20, 5]]) C(c, x + bx, y + by, r, 'rgba(255,255,255,.9)', 1.6); break;
     case 'treats': for (const dx of [-14, 12]) { c.save(); c.translate(x + dx, y - 2); c.rotate(dx > 0 ? 0.5 : -0.4); R(c, -16, -5, 32, 10, 5, '#e8c890', 2); for (const ex of [-16, 16]) for (const ey of [-5, 5]) C(c, ex, ey, 5.5, '#e8c890', 2); R(c, -15, -4, 30, 8, 4, '#e8c890', 0); c.restore(); } break;
-    case 'net': c.save(); c.translate(x, y); c.rotate(-0.6); R(c, -3, 0, 6, 38, 3, '#b07848', 2.2); E(c, 0, -14, 18, 15, 'rgba(255,255,255,.6)', 2.4); c.beginPath(); for (let i = -12; i <= 12; i += 6) { c.moveTo(i, -28); c.lineTo(i, 0); c.moveTo(-18, -14 + i); c.lineTo(18, -14 + i); } c.lineWidth = 1; c.strokeStyle = '#7a6650'; c.stroke(); c.restore(); break;
+    case 'golden': case 'net': c.save(); c.translate(x, y); c.rotate(-0.6); R(c, -3, 0, 6, 38, 3, '#b07848', 2.2); E(c, 0, -14, 18, 15, 'rgba(255,255,255,.6)', 2.4); c.beginPath(); c.ellipse(0, -14, 18, 15, 0, 0, 6.283); c.lineWidth = 4; c.strokeStyle = id === 'golden' ? '#ffc94d' : '#ff7a59'; c.stroke(); c.beginPath(); for (let i = -12; i <= 12; i += 6) { c.moveTo(i, -28); c.lineTo(i, 0); c.moveTo(-18, -14 + i); c.lineTo(18, -14 + i); } c.lineWidth = 1; c.strokeStyle = '#7a6650'; c.stroke(); c.restore(); break;
     case 'sneakers': R(c, x - 28, y - 4, 56, 18, 9, '#fff', 2.4); R(c, x - 24, y - 20, 30, 22, 10, '#ff7a59', 2.4); R(c, x - 28, y + 8, 56, 7, 3, '#5aa469', 2); for (let i = 0; i < 3; i++) R(c, x - 18 + i * 7, y - 16, 4, 10, 2, '#fff', 0); Pl(c, [[x + 18, y - 14], [x + 32, y - 20], [x + 26, y - 8]], '#ffc94d', 1.6); break;
     case 'ball': C(c, x, y - 4, 22, '#ff7a59', 2.4); c.save(); c.beginPath(); c.arc(x, y - 4, 22, 0, 6.283); c.clip(); c.fillStyle = '#ffc94d'; c.fillRect(x - 22, y - 10, 44, 10); c.restore(); C(c, x - 8, y - 14, 5, 'rgba(255,255,255,.6)', 0); break;
     case 'frisbee': E(c, x, y, 30, 12, '#5a8fd6', 2.4); E(c, x, y - 3, 20, 7, '#8fd3f4', 1.6); break;
@@ -901,7 +916,7 @@ function profilePanel() {
       <div>Pets at home<b>${S.pets.length}/${capacity()}</b></div><div>Total earned<b>$${fmt(st.earned)}</b></div>
     </div>
     <h3>How to play</h3>
-    <p>Walk with WASD, the arrow keys, the joystick, or by tapping. Get close to a pet and press E or Catch. Fast pets like greyhounds, ferrets and birds pay the most. Catch several in a row within a minute for a streak bonus. Feed, wash and play with pets at home for cash. Pick fruit, scoop dog poop, and save up for a bigger home. Night-only pets come out after dark and pay 50% more.</p>
+    <p>Walk with WASD, the arrow keys, the joystick, or by tapping. Get close to a pet and your net catches it automatically. Bigger nets reach farther. Weather changes by itself: wind makes everyone faster, and rain, storms and snow make everyone slower. Fast pets like greyhounds, ferrets and birds pay the most. Catch several in a row within a minute for a streak bonus. Feed, wash and play with pets at home for cash. Pick fruit, scoop dog poop, and save up for a bigger home. Night-only pets come out after dark and pay 50% more.</p>
     <h3>Back up your progress</h3>
     <p class="muted">Your progress is saved in this browser. Copy this code to move it to another device.</p>
     <textarea id="saveCode" readonly>${esc(btoa(unescape(encodeURIComponent(JSON.stringify(S)))))}</textarea>
@@ -915,7 +930,7 @@ function bindProfile() {
   $('nameInput').addEventListener('change', e => { S.name = e.target.value.trim().slice(0, 16) || S.name; sendLook(); });
   $('styleSel').addEventListener('change', e => { S.look.style = e.target.value; sendLook(); paintPics(); });
 }
-function sendLook() { save(); send({ t: 'look', look: S.look, name: S.name, level: level() }); }
+function sendLook() { S.look.tool = toolOf(); save(); send({ t: 'look', look: S.look, name: S.name, level: level() }); }
 
 let confirmReset = false;
 body.addEventListener('click', async e => {
@@ -937,7 +952,7 @@ body.addEventListener('click', async e => {
       const it = P.SHOP.find(i => i.id === id); if (!it || S.money < it.price) break;
       S.money -= it.price;
       if (it.gives) for (const k in it.gives) S.inv[k] += it.gives[k];
-      if (it.perm) S.perms[it.perm] = true;
+      if (it.perm) { S.perms[it.perm] = true; if (it.id === 'net' || it.id === 'golden') sendLook(); }
       if (it.decor) S.decor[it.decor] = true;
       toast(`You bought ${it.name}!`); hud(); save(); openPanel('shop'); break;
     }
@@ -1016,7 +1031,7 @@ function begin() {
   if (!n) { $('startName').focus(); toast('Pick a nickname first.'); return; }
   S.name = n; save();
   $('start').hidden = true; started = true;
-  connect(); hud();
+  S.look.tool = toolOf(); connect(); hud();
   if (offlineReport && offlineReport.earned > 0) {
     addMoney(offlineReport.earned);
     const r = offlineReport, hrs = r.hours >= 1 ? `${Math.floor(r.hours)} hour${r.hours >= 2 ? 's' : ''}` : `${Math.round(r.hours * 60)} minutes`;

@@ -40,7 +40,7 @@ const clock = () => (Date.now() - start) / 1000;
 let nextId = 1;
 
 function makeRoom(code) {
-  const room = { code, players: new Map(), animals: new Map(), poops: new Map(), video: null };
+  const room = { code, players: new Map(), animals: new Map(), poops: new Map(), video: null, weather: 'sunny', weatherUntil: clock() + (+process.env.WEATHER_SECONDS || 150) };
   rooms.set(code, room);
   return room;
 }
@@ -65,10 +65,24 @@ function spawnAnimal(room, night) {
   room.animals.set(a.id, a);
 }
 
+const WEATHER_TEST = +process.env.WEATHER_SECONDS || 0; // only for testing
 const TARGET_ANIMALS = 34, MAX_POOP = 25, TICK = 100;
+
+function nextWeather(cur) {
+  const opts = Object.entries(PAW.WEATHER_ODDS).filter(([w]) => w !== cur);
+  let r = Math.random() * opts.reduce((n, [, o]) => n + o, 0);
+  for (const [w, o] of opts) if ((r -= o) <= 0) return w;
+  return 'sunny';
+}
 
 function stepRoom(room, dt) {
   const now = clock(), night = PAW.isNight(now);
+  // the weather changes by itself every 2 to 4 minutes
+  if (now > room.weatherUntil) {
+    room.weather = nextWeather(room.weather);
+    room.weatherUntil = now + (WEATHER_TEST || 120 + Math.random() * 120);
+  }
+  const wSpeed = PAW.WEATHER[room.weather].speed;
   // night animals go home at sunrise
   if (!night) for (const [id, a] of room.animals) if (PAW.BREEDS[a.b].night) room.animals.delete(id);
   while (room.animals.size < TARGET_ANIMALS) spawnAnimal(room, night);
@@ -79,10 +93,11 @@ function stepRoom(room, dt) {
     // closest player
     let near = null, nd = 1e9;
     for (const p of players) { const d = Math.hypot(p.x - a.x, p.y - a.y); if (d < nd) { nd = d; near = p; } }
-    let speed = br.speed * 0.45;
+    // pets wander slowly and only run when you get quite close (easier to catch)
+    let speed = br.speed * 0.32 * wSpeed;
     a.flee = false;
-    if (near && nd < 150) {
-      a.flee = true; speed = br.speed;
+    if (near && nd < 115) {
+      a.flee = true; speed = br.speed * 0.7 * wSpeed;
       const dx = a.x - near.x, dy = a.y - near.y, l = Math.hypot(dx, dy) || 1;
       a.tx = a.x + dx / l * 120 + (Math.random() - 0.5) * 60;
       a.ty = a.y + dy / l * 120 + (Math.random() - 0.5) * 60;
@@ -115,7 +130,7 @@ function stepRoom(room, dt) {
 
 function snapshot(room) {
   return {
-    t: 'tick', c: Math.round(clock() * 10) / 10,
+    t: 'tick', c: Math.round(clock() * 10) / 10, w: room.weather, wl: Math.max(0, Math.round(room.weatherUntil - clock())),
     a: [...room.animals.values()].map(a => [a.id, a.b, Math.round(a.x), Math.round(a.y), a.flee ? 1 : 0]),
     p: [...room.players.values()].filter(p => p.ready).map(p => [p.id, Math.round(p.x), Math.round(p.y), p.dir]),
   };
@@ -143,7 +158,7 @@ function validCode(c) { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, 
 function cleanLook(l) {
   const col = v => (/^#[0-9a-f]{6}$/i.test(v) ? v : '#888888');
   l = l || {};
-  return { skin: col(l.skin), hair: col(l.hair), shirt: col(l.shirt), pants: col(l.pants), style: ['short', 'long', 'curly', 'bun', 'cap'].includes(l.style) ? l.style : 'short' };
+  return { skin: col(l.skin), hair: col(l.hair), shirt: col(l.shirt), pants: col(l.pants), style: ['short', 'long', 'curly', 'bun', 'cap'].includes(l.style) ? l.style : 'short', tool: PAW.TOOLS[l.tool] ? l.tool : 'net' };
 }
 
 wss.on('connection', ws => {
@@ -202,7 +217,7 @@ wss.on('connection', ws => {
       }
       case 'catch': {
         const a = room.animals.get(m.id | 0);
-        const reach = m.net ? 105 : 75;
+        const reach = (PAW.TOOLS[m.tool] || PAW.TOOLS.net).reach;
         if (!a || Math.hypot(a.x - me.x, a.y - me.y) > reach + 40) { send(ws, { t: 'miss', id: m.id }); break; }
         room.animals.delete(a.id);
         send(ws, { t: 'caught', id: a.id, b: a.b });

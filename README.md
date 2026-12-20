@@ -8,13 +8,14 @@ Friends can play together in private rooms with text chat, emotes and Whereby vi
 
 - **34 breeds across 8 animals:** dogs, cats, rabbits, guinea pigs, hamsters, ferrets, birds and turtles.
 - **Different speeds and pay:** each breed has its own speed and catch reward. Turtles are slow and pay little. Greyhounds, ferrets and birds are fast and pay the most. Rare breeds sparkle and show up less often.
+- **Easy catching:** every kid carries a net. Walk close to a pet and it's caught automatically. The Big net ($400) and Golden net ($5,000) reach farther, and the Golden net pays 10% more.
 - **Catch streaks:** catching pets within a minute of each other raises a bonus, up to 2x.
 - **Day and night:** a full day lasts 10 minutes and everyone in a room shares it. Night-only breeds (Black Cat, Owl, Roborovski hamster, Cinnamon ferret) pay 50% more.
 - **Pet care:** feed, wash, play with, give treats to and talk to your pets. Each one has its own lines.
 - **Money:** you start at $0 and money stops at $1,000,000. Pets earn money while you're offline (up to 4 hours), and Jo the babysitter looks after them while you're away.
 - **Homes:** six homes, from a free studio up to a $900,000 mansion, some with a backyard, doghouse and dog pool.
 - **Pet Shop:** food, shampoo, treats, a pet net, fast sneakers, toys, collars and yard decorations.
-- **Weather:** switch between sunny, rain, wind, snow and thunderstorms.
+- **Weather:** changes by itself every 2 to 4 minutes, the same for everyone in a room. Wind makes everyone (kids and pets) 15% faster. Rain is 15% slower, thunderstorms 25% slower and snow 30% slower. Tap the weather to see what it does and when it changes next.
 - **Fruit:** pick apples and oranges from trees and sell them.
 - **Dog poop:** scoop it for XP.
 - **Neighbors:** computer-controlled neighbor kids wander around and chat.

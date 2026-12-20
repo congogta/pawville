@@ -193,7 +193,8 @@
     { id: 'food', name: 'Food bag', price: 15, gives: { meals: 5 }, desc: '5 meals for any animal.' },
     { id: 'shampoo', name: 'Shampoo', price: 10, gives: { washes: 5 }, desc: '5 baths.' },
     { id: 'treats', name: 'Treats', price: 20, gives: { treats: 5 }, desc: '5 treats. A treat doubles care pay.' },
-    { id: 'net', name: 'Pet net', price: 400, perm: 'net', desc: 'Catch from 40% farther away.' },
+    { id: 'net', name: 'Big net', price: 400, perm: 'net', desc: 'A bigger hoop. Catch pets from farther away.' },
+    { id: 'golden', name: 'Golden net', price: 5000, perm: 'golden', desc: 'The biggest reach, and catches pay 10% more.' },
     { id: 'sneakers', name: 'Fast sneakers', price: 1500, perm: 'sneakers', desc: 'Run 25% faster.' },
     { id: 'ball', name: 'Ball', price: 60, perm: 'ball', desc: 'Play pays $1 more.' },
     { id: 'frisbee', name: 'Frisbee', price: 300, perm: 'frisbee', desc: 'Play pays $2 more.' },
@@ -204,11 +205,28 @@
     { id: 'statue', name: 'Dog statue', price: 2500, decor: 'statue', desc: 'Yard decoration.' },
   ];
 
+  // Weather changes on its own and changes how fast everyone moves (kids and animals).
+  const WEATHER = {
+    sunny: { name: 'Sunny', speed: 1, effect: 'Normal speed.' },
+    wind: { name: 'Windy', speed: 1.15, effect: 'The wind pushes everyone 15% faster.' },
+    rain: { name: 'Rainy', speed: 0.85, effect: 'Slippery puddles. Everyone is 15% slower.' },
+    storm: { name: 'Thunderstorm', speed: 0.75, effect: 'Stormy! Everyone is 25% slower.' },
+    snow: { name: 'Snowy', speed: 0.7, effect: 'Deep snow. Everyone is 30% slower.' },
+  };
+  const WEATHER_ODDS = { sunny: 4, wind: 1.5, rain: 2, storm: 1.2, snow: 1.3 };
+
+  // Catching nets. Reach is how close you need to be; the pet is caught automatically.
+  const TOOLS = {
+    net: { name: 'Starter net', reach: 90, hoop: 10, rim: '#5a8fd6', bonus: 0 },
+    bignet: { name: 'Big net', reach: 120, hoop: 13, rim: '#ff7a59', bonus: 0 },
+    golden: { name: 'Golden net', reach: 150, hoop: 16, rim: '#ffc94d', bonus: 0.1 },
+  };
+
   const MAX_MONEY = 1000000;
   const DAY_LENGTH = 600; // seconds for a full day and night
   const NIGHT_START = 0.68; // fraction of the day when night begins
 
-  const PAW = { W, H, ROADS, BUILDINGS, TREES, LAMPS, PATHS, DECOR, SPECIES, WEATHER_LINES, BREEDS, HOMES, SHOP, MAX_MONEY, DAY_LENGTH, NIGHT_START };
+  const PAW = { W, H, ROADS, BUILDINGS, TREES, LAMPS, PATHS, DECOR, WEATHER, WEATHER_ODDS, TOOLS, SPECIES, WEATHER_LINES, BREEDS, HOMES, SHOP, MAX_MONEY, DAY_LENGTH, NIGHT_START };
 
   PAW.blocked = function (x, y, r, flying) {
     if (x < r || y < r || x > W - r || y > H - r) return true;

@@ -50,8 +50,10 @@ function drawKid(c, x, y, look, dir, walk, moving, t, o) {
   c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-12, -35, 24, 4);
   c.restore();
   poly(c, [[-4, -35], [0, -30], [4, -35]], sh(look.shirt, 1.5), 1.6);
+  // catching net, held in the near hand (swings when catching)
+  if (o.tool && P.TOOLS[o.tool]) net(c, P.TOOLS[o.tool], dir, o.swing || 0, t, o.tool === 'golden');
   // near arm
-  arm(c, dir * 11, -31, sw * 0.6, look);
+  arm(c, dir * 11, -31, o.swing > 0 ? 1.2 * dir : sw * 0.6, look);
   // head
   const hx = dir * 1.2, hy = -52;
   if (look.style === 'long') RR(c, hx - 16, hy - 8, 32, 26, 10, look.hair, 2.4);
@@ -63,6 +65,20 @@ function drawKid(c, x, y, look, dir, walk, moving, t, o) {
   blush(c, fx - 9.5, hy + 7.5, 3.4); blush(c, fx + 9.5, hy + 7.5, 3.4);
   c.beginPath(); c.arc(fx, hy + 7, 3.4, 0.25, Math.PI - 0.25); c.lineWidth = 1.8; c.strokeStyle = OUT; c.lineCap = 'round'; c.stroke();
   hair(c, hx, hy, look, dir);
+  c.restore();
+}
+function net(c, tool, dir, swing, t, gold) {
+  c.save(); c.translate(dir * 12, -20); c.scale(dir, 1);
+  const k = swing > 0 ? Math.sin((1 - swing) * Math.PI) : 0;
+  c.rotate(0.5 + k * 1.9);
+  RR(c, -2, -36, 4, 40, 2, '#b07848', 2);
+  const r = tool.hoop, cy = -36 - r;
+  c.save(); c.beginPath(); c.ellipse(0, cy, r, r * 0.85, 0, 0, TAU); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); c.clip();
+  c.strokeStyle = 'rgba(59,42,32,.35)'; c.lineWidth = 1;
+  c.beginPath(); for (let i = -r; i <= r; i += 4.5) { c.moveTo(i, cy - r); c.lineTo(i, cy + r); c.moveTo(-r, cy + i); c.lineTo(r, cy + i); } c.stroke();
+  c.restore();
+  c.beginPath(); c.ellipse(0, cy, r, r * 0.85, 0, 0, TAU); c.lineWidth = 6.5; c.strokeStyle = OUT; c.stroke(); c.lineWidth = 3.4; c.strokeStyle = tool.rim; c.stroke();
+  if (gold) { const s2 = Math.sin(t * 5) * 0.5 + 0.5; c.fillStyle = `rgba(255,255,255,${0.5 + s2 * 0.5})`; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? 1.4 : 4; c.lineTo(r * 0.7 + Math.cos(a) * rr, cy - r * 0.6 + Math.sin(a) * rr); } c.fill(); }
   c.restore();
 }
 function arm(c, ax, ay, swing, look) {
