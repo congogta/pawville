@@ -1,0 +1,11 @@
+{
+  "name": "animal-rescue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node public-src/server.cjs",
+    "build": "bash scripts/build.sh",
+    "validate": "node scripts/validate-artifact.mjs"
+  }
+}
+

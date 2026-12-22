@@ -1,0 +1,9 @@
+dist/
+node_modules/
+.env
+.env.*
+*.log
+.dev.vars
+# Made by npm run build
+worker/index.js
+public-src/Animal-Rescue.zip

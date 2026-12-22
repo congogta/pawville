@@ -1,0 +1,69 @@
+ANIMAL RESCUE
+
+Open index.html in a browser to play solo. No installation is needed.
+When the siren rings, tap Go! (or press G) and follow the red arrow. Tap the
+big button or press E to run there and help. Finish fast for three stars.
+Stars raise your rank at Rescue HQ, where you'll also find the gear shop,
+badges, pet races and a present every day.
+
+Tap a loose pet, click Catch, or press E. Move by tapping the ground,
+holding a finger down to steer, using the arrow keys, or pressing WASD.
+Space jumps, Shift dashes and Q tosses a treat. Jump to pop balloons and
+step on trampolines for coins. Golden pets pay four times more.
+Visit My Pets to see all 50 breeds of 17 kinds of animals. The rarest ones
+only turn up on rescue calls. Take a pet for a walk to use its buddy power. Tap a pet to feed, play or groom.
+Tap Chat on a pet’s care page to start a conversation. With sound on,
+local English voices in your browser can read the pet’s answers aloud.
+Go to Homes to buy a home and visit your backyard. Jo watches pets
+while you are away. Open Pet sitter from My Pets to see the report.
+Weather changes every 90 seconds of play. Rain, storms and snow slow
+everyone down. Run right for a boost on windy days. Tap the weather icon
+to switch skies or turn Auto weather off.
+Dogs sometimes poop. Tap the pile, walk over it or press R to earn 10 XP.
+
+Tap tree fruit to collect it and open Fruit to sell your harvest.
+Use B for a bathroom break or select it from your profile. Each trip
+ends with a fresh outfit for the person who went inside.
+
+To keep progress when moving between the online version and a local
+copy, or before clearing browser data, use Settings > Save to file.
+Open the other copy and use Settings > Load file. Only load saves you trust.
+Copy save code does the same job as text you can paste. Save files from
+the older Pawville game work too.
+Play in one tab per browser profile.
+
+Press C or tap Chat. In Characters, pick a neighbor, Jo or a pet.
+Swipe the portraits to see more characters. Try saying hello, asking
+about hobbies or inviting a pet to play. Each character has a collection
+of handwritten replies. Try the same question again for a different answer.
+
+Character chat works offline as soon as you open index.html. Your browser
+picks the replies on your device. You only need the optional server below
+if you want to play on the same map with other people.
+
+For multiplayer with friends on the same trusted local network, an adult
+can install Node.js 20 or newer and run the following in this folder.
+
+    node server.cjs
+
+The host opens http://localhost:3000 in a browser. Friends on the same
+network open the same address using the host computer's local network
+IP instead of localhost. Tap Play together or press T. One player creates
+a private room and shares the eight-character code. Everyone else joins
+with the same code and a different nickname. Up to eight players can join.
+If you copy a link on the host computer, use its local network IP instead
+of localhost before sharing it.
+
+Tap the player count to see your team. Meet takes you to a friend, even
+in a backyard. Open Chat to send messages and use the smiley for emotes.
+You share loose pets, fruit, weather and the team rescue count. The first
+player to catch a pet gets the reward. Each browser keeps its own pets,
+homes, cash and rescue calls. The room host controls the weather. If they leave, the
+next player becomes the host. Choose Leave room to return to solo play.
+
+Rooms exist in memory and expire when everyone leaves. Only
+invite people you know. Don't share private information. The included
+server listens on all network interfaces. Use it only on a trusted
+network and keep it off the public internet. Press Ctrl+C to stop it.
+
+Fredoka and Nunito font licenses are included in index.html.

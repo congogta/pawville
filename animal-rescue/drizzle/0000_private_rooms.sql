@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS paw_rooms (
+  id TEXT PRIMARY KEY NOT NULL,
+  revision INTEGER NOT NULL,
+  expires INTEGER NOT NULL,
+  content TEXT NOT NULL
+);
