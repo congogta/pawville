@@ -38,35 +38,99 @@ const rooms = new Map(); // code -> room
 const start = Date.now() - PAW.DAY_LENGTH * 0.1 * 1000; // begin in the morning
 const clock = () => (Date.now() - start) / 1000;
 let nextId = 1;
+const WEATHER_TEST = +process.env.WEATHER_SECONDS || 0; // only for testing
+const EVENT_TEST = +process.env.EVENT_SECONDS || 0; // only for testing
 
 function makeRoom(code) {
-  const room = { code, players: new Map(), animals: new Map(), poops: new Map(), video: null, weather: 'sunny', weatherUntil: clock() + (+process.env.WEATHER_SECONDS || 150) };
+  const room = { code, players: new Map(), animals: new Map(), poops: new Map(), video: null, weather: 'sunny', weatherUntil: clock() + (WEATHER_TEST || 150),
+    lures: [], gifts: new Map(), event: null, nextEvent: clock() + (EVENT_TEST || 45), lastEvent: '', rainbowUntil: 0 };
   rooms.set(code, room);
   return room;
 }
 
-function openSpot(flying) {
-  for (let i = 0; i < 50; i++) {
-    const x = 60 + Math.random() * (PAW.W - 120), y = 60 + Math.random() * (PAW.H - 120);
-    if (!PAW.blocked(x, y, 20, flying)) return { x, y };
+const inZone = (p, zone) => { const z = PAW.zoneOf(p.x, p.y); return zone === 'town' ? z !== 'beach' && z !== 'woods' : z === zone; };
+// a free place to stand, anywhere in a zone or within r of a point
+function openSpot(flying, zone, near, r) {
+  for (let i = 0; i < 150; i++) {
+    const x = near ? near.x + (Math.random() - 0.5) * 2 * r : 60 + Math.random() * (PAW.W - 120);
+    const y = near ? near.y + (Math.random() - 0.5) * 2 * r : 60 + Math.random() * (PAW.H - 120);
+    if (!PAW.blocked(x, y, 20, flying) && (!zone || inZone({ x, y }, zone))) return { x, y };
   }
   return { x: 1025, y: 725 };
 }
 
-function spawnAnimal(room, night) {
-  const pool = PAW.BREEDS.filter(b => night || !b.night);
-  let total = 0;
-  const weights = pool.map(b => { const w = (b.rare ? 0.3 : 1) * (b.night && night ? 2 : 1); total += w; return w; });
-  let r = Math.random() * total, breed = pool[0];
-  for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { breed = pool[i]; break; } }
-  const flying = PAW.SPECIES[breed.species].flies;
-  const p = openSpot(flying);
-  const a = { id: nextId++, b: breed.i, x: p.x, y: p.y, tx: p.x, ty: p.y, wait: Math.random() * 3, poopIn: 30 + Math.random() * 60, flee: false };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const breedWeight = (b, night) => (b.legend ? 0 : b.rare ? 0.3 : 1) * (b.night && night ? 2 : 1);
+function pickBreed(pool, night) {
+  let r = Math.random() * pool.reduce((n, b) => n + breedWeight(b, night), 0);
+  for (const b of pool) if ((r -= breedWeight(b, night)) <= 0) return b;
+  return pool[0];
+}
+function addAnimal(room, breed, p, extra) {
+  const a = { id: nextId++, b: breed.i, x: p.x, y: p.y, tx: p.x, ty: p.y, wait: Math.random() * 3, poopIn: 30 + Math.random() * 60, state: 0, gold: Math.random() < GOLD_CHANCE, ...extra };
   room.animals.set(a.id, a);
+  return a;
+}
+// Beach pets live at the beach and woods pets in the woods; everyone else is mostly in town.
+function spawnAnimal(room, night) {
+  const count = { town: 0, beach: 0, woods: 0 };
+  for (const a of room.animals.values()) if (!a.ev) count[a.zone]++;
+  const zone = Object.keys(QUOTA).sort((x, y) => count[x] / QUOTA[x] - count[y] / QUOTA[y])[0];
+  const home = zone === 'town' ? ['town', 'park', 'orchard'] : [zone];
+  const all = PAW.BREEDS.filter(b => !b.weather && PAW.isOut(b, night, room.weather));
+  const special = all.filter(b => b.zones && b.zones.some(z => home.includes(z)));
+  const breed = zone !== 'town' && Math.random() < 0.6 && special.length ? pickBreed(special, night) : pickBreed(all.filter(b => !b.zones || b.zones.some(z => home.includes(z))), night);
+  addAnimal(room, breed, openSpot(PAW.SPECIES[breed.species].flies, zone), { zone });
+}
+// Rain brings frogs, snow brings penguins and a rainbow brings a unicorn.
+function weatherAnimals(room, kind, n) {
+  const pool = PAW.BREEDS.filter(b => b.weather === kind);
+  for (let i = 0; i < n; i++) addAnimal(room, kind === 'rainbow' ? pool[0] : pickBreed(pool, false), openSpot(false, i % 4 === 3 ? null : 'town'), { zone: 'town', ev: true });
 }
 
-const WEATHER_TEST = +process.env.WEATHER_SECONDS || 0; // only for testing
-const TARGET_ANIMALS = 34, MAX_POOP = 25, TICK = 100;
+const QUOTA = { town: 28, beach: 8, woods: 11 };
+const TARGET_ANIMALS = QUOTA.town + QUOTA.beach + QUOTA.woods, MAX_POOP = 25, TICK = 100, GOLD_CHANCE = 0.02;
+
+// ---------- Town events ----------
+const EVENTS = ['parade', 'gifts', 'gold'];
+const PARADE = ['dog', 'cat', 'rabbit', 'guineapig', 'hamster', 'ferret', 'turtle', 'bird'];
+function startEvent(room) {
+  const kind = pick(EVENTS.filter(k => k !== room.lastEvent)), now = clock(), spot = pick(PAW.HOTSPOTS);
+  room.lastEvent = kind;
+  const e = room.event = { k: kind, x: spot.x, y: spot.y, name: spot.name, ends: now + 75, ids: [], sp: '' };
+  if (kind === 'parade') {
+    e.sp = pick(PARADE);
+    const pool = PAW.BREEDS.filter(b => b.species === e.sp && !b.night);
+    for (let i = 0; i < 14; i++) e.ids.push(addAnimal(room, pickBreed(pool, false), openSpot(e.sp === 'bird', null, spot, 280), { zone: 'town', ev: true }).id);
+  } else if (kind === 'gold') {
+    const breed = pickBreed(PAW.BREEDS.filter(b => !b.weather && !b.night && !b.zones), false);
+    const a = addAnimal(room, breed, openSpot(false, null, spot, 200), { zone: 'town', ev: true, gold: true });
+    e.ids = [a.id]; e.sp = breed.species; e.b = breed.i;
+  } else {
+    for (let i = 0; i < 12; i++) { const g = { id: nextId++, ...openSpot(false, null, spot, 330) }; g.x = Math.round(g.x); g.y = Math.round(g.y); room.gifts.set(g.id, g); }
+    broadcast(room, { t: 'gifts', list: [...room.gifts.values()] });
+  }
+  broadcast(room, { t: 'event', k: kind, name: spot.name, sp: e.sp, b: e.b });
+}
+function endEvent(room, done) {
+  for (const id of room.event.ids) room.animals.delete(id);
+  room.gifts.clear();
+  broadcast(room, { t: 'eventend', k: room.event.k, done: !!done });
+  room.event = null;
+  room.nextEvent = clock() + (EVENT_TEST || 70 + Math.random() * 60);
+}
+function stepEvent(room, now) {
+  const e = room.event;
+  if (!e) {
+    if (!room.players.size) room.nextEvent = Math.max(room.nextEvent, now + 30);
+    else if (now > room.nextEvent) startEvent(room);
+    return;
+  }
+  if (e.k === 'gold') { const a = room.animals.get(e.ids[0]); if (a) { e.x = Math.round(a.x); e.y = Math.round(a.y); } }
+  const left = e.k === 'gifts' ? room.gifts.size : e.ids.filter(id => room.animals.has(id)).length;
+  if (!left) endEvent(room, true);
+  else if (now > e.ends) endEvent(room, false);
+}
 
 function nextWeather(cur) {
   const opts = Object.entries(PAW.WEATHER_ODDS).filter(([w]) => w !== cur);
@@ -79,13 +143,23 @@ function stepRoom(room, dt) {
   const now = clock(), night = PAW.isNight(now);
   // the weather changes by itself every 2 to 4 minutes
   if (now > room.weatherUntil) {
-    room.weather = nextWeather(room.weather);
+    const was = room.weather;
+    room.weather = nextWeather(was);
+    for (const [id, a] of room.animals) if (!PAW.isOut(PAW.BREEDS[a.b], true, room.weather, true)) room.animals.delete(id);
+    if (room.weather === 'snow') weatherAnimals(room, 'snow', 9);
+    if (room.weather === 'rain' || room.weather === 'storm') weatherAnimals(room, 'rain', 9);
+    // a rainbow comes out when the sun follows the rain
+    if ((was === 'rain' || was === 'storm') && (room.weather === 'sunny' || room.weather === 'wind')) { room.rainbowUntil = now + 90; weatherAnimals(room, 'rainbow', 1); broadcast(room, { t: 'rainbow' }); }
     room.weatherUntil = now + (WEATHER_TEST || 120 + Math.random() * 120);
   }
   const wSpeed = PAW.WEATHER[room.weather].speed;
-  // night animals go home at sunrise
-  if (!night) for (const [id, a] of room.animals) if (PAW.BREEDS[a.b].night) room.animals.delete(id);
-  while (room.animals.size < TARGET_ANIMALS) spawnAnimal(room, night);
+  // night animals go home at sunrise, and the unicorn leaves with the rainbow
+  for (const [id, a] of room.animals) if (!PAW.isOut(PAW.BREEDS[a.b], night, room.weather, now < room.rainbowUntil)) room.animals.delete(id);
+  let regulars = 0;
+  for (const a of room.animals.values()) if (!a.ev) regulars++;
+  for (; regulars < TARGET_ANIMALS; regulars++) spawnAnimal(room, night);
+  stepEvent(room, now);
+  room.lures = room.lures.filter(l => l.until > now);
 
   const players = [...room.players.values()].filter(p => p.ready);
   for (const a of room.animals.values()) {
@@ -95,9 +169,17 @@ function stepRoom(room, dt) {
     for (const p of players) { const d = Math.hypot(p.x - a.x, p.y - a.y); if (d < nd) { nd = d; near = p; } }
     // pets wander slowly and only run when you get quite close (easier to catch)
     let speed = br.speed * 0.32 * wSpeed;
-    a.flee = false;
-    if (near && nd < 115) {
-      a.flee = true; speed = br.speed * 0.7 * wSpeed;
+    a.state = 0;
+    // a tossed treat is hard to resist
+    let lure = null, ld = 340;
+    for (const l of room.lures) { const d = Math.hypot(l.x - a.x, l.y - a.y); if (d < ld) { ld = d; lure = l; } }
+    const scare = near && near.calm ? 80 : 115;
+    if (lure) {
+      a.state = 2; a.wait = 0; speed = Math.max(70, br.speed * 0.75) * wSpeed;
+      if (ld < 30) continue;
+      a.tx = lure.x; a.ty = lure.y;
+    } else if (near && nd < scare) {
+      a.state = 1; speed = br.speed * 0.7 * wSpeed;
       const dx = a.x - near.x, dy = a.y - near.y, l = Math.hypot(dx, dy) || 1;
       a.tx = a.x + dx / l * 120 + (Math.random() - 0.5) * 60;
       a.ty = a.y + dy / l * 120 + (Math.random() - 0.5) * 60;
@@ -131,8 +213,10 @@ function stepRoom(room, dt) {
 function snapshot(room) {
   return {
     t: 'tick', c: Math.round(clock() * 10) / 10, w: room.weather, wl: Math.max(0, Math.round(room.weatherUntil - clock())),
-    a: [...room.animals.values()].map(a => [a.id, a.b, Math.round(a.x), Math.round(a.y), a.flee ? 1 : 0]),
-    p: [...room.players.values()].filter(p => p.ready).map(p => [p.id, Math.round(p.x), Math.round(p.y), p.dir]),
+    r: clock() < room.rainbowUntil ? 1 : 0,
+    e: room.event && { k: room.event.k, x: room.event.x, y: room.event.y, l: Math.max(0, Math.round(room.event.ends - clock())), n: room.event.k === 'gifts' ? room.gifts.size : room.event.ids.filter(id => room.animals.has(id)).length },
+    a: [...room.animals.values()].map(a => [a.id, a.b, Math.round(a.x), Math.round(a.y), a.state, a.gold ? 1 : 0]),
+    p: [...room.players.values()].filter(p => p.ready).map(p => [p.id, Math.round(p.x), Math.round(p.y), p.dir, p.z]),
   };
 }
 
@@ -158,11 +242,12 @@ function validCode(c) { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, 
 function cleanLook(l) {
   const col = v => (/^#[0-9a-f]{6}$/i.test(v) ? v : '#888888');
   l = l || {};
-  return { skin: col(l.skin), hair: col(l.hair), shirt: col(l.shirt), pants: col(l.pants), style: ['short', 'long', 'curly', 'bun', 'cap'].includes(l.style) ? l.style : 'short', tool: PAW.TOOLS[l.tool] ? l.tool : 'net' };
+  return { skin: col(l.skin), hair: col(l.hair), shirt: col(l.shirt), pants: col(l.pants), style: PAW.HAIRSTYLES.includes(l.style) ? l.style : 'short', tool: PAW.TOOLS[l.tool] ? l.tool : 'net',
+    hat: PAW.HATS.some(h => h.id === l.hat) ? l.hat : '', board: !!l.board, buddy: PAW.BREEDS[l.buddy] ? l.buddy | 0 : -1, buddyGold: !!l.buddyGold };
 }
 
 wss.on('connection', ws => {
-  const me = { id: nextId++, ws, x: 400, y: 1180, dir: 1, name: 'Kid', look: cleanLook(), level: 1, room: null, ready: false, msgTimes: [], chatTimes: [] };
+  const me = { id: nextId++, ws, x: 400, y: 1180, z: 0, dir: 1, name: 'Kid', look: cleanLook(), level: 1, room: null, ready: false, msgTimes: [], chatTimes: [], lureAt: 0 };
 
   function leave() {
     const room = me.room; if (!room) return;
@@ -185,14 +270,16 @@ wss.on('connection', ws => {
       const code = validCode(m.room);
       const room = rooms.get(code) || makeRoom(code);
       me.name = clean(m.name, 16) || 'Kid';
-      me.look = cleanLook(m.look);
+      me.look = cleanLook(m.look); me.calm = me.look.buddy >= 0 && PAW.BREEDS[me.look.buddy].species === 'capybara';
       me.level = Math.max(1, Math.min(999, m.level | 0));
-      me.x = 400 + Math.random() * 60; me.y = 1180;
+      // come back to where you were after a lost connection or a room change
+      const x = +m.x, y = +m.y;
+      if (Number.isFinite(x) && Number.isFinite(y) && !PAW.blocked(x, y, 10, false, true)) { me.x = x; me.y = y; } else { me.x = 400 + Math.random() * 60; me.y = 1265; }
       me.room = room; me.ready = true;
       room.players.set(me.id, me);
       send(ws, {
         t: 'welcome', id: me.id, room: code, lobby: code === LOBBY, video: !!WHEREBY_API_KEY && code !== LOBBY,
-        players: [...room.players.values()].map(publicPlayer), poops: [...room.poops.values()],
+        players: [...room.players.values()].map(publicPlayer), poops: [...room.poops.values()], gifts: [...room.gifts.values()],
       });
       broadcast(room, { t: 'joined', player: publicPlayer(me) }, ws);
       return;
@@ -207,21 +294,22 @@ wss.on('connection', ws => {
           const d = Math.hypot(x - me.x, y - me.y);
           if (d < 400) { me.x = Math.max(0, Math.min(PAW.W, x)); me.y = Math.max(0, Math.min(PAW.H, y)); }
         }
-        me.dir = m.dir === -1 ? -1 : 1;
+        me.dir = [-2, -1, 1, 2].includes(m.dir) ? m.dir : 1; // 2 means walking away from the camera
+        me.z = Math.max(0, Math.min(400, m.z | 0));
         break;
       }
       case 'look': {
-        me.look = cleanLook(m.look); me.name = clean(m.name, 16) || me.name; me.level = Math.max(1, Math.min(999, m.level | 0));
+        me.look = cleanLook(m.look); me.name = clean(m.name, 16) || me.name; me.calm = me.look.buddy >= 0 && PAW.BREEDS[me.look.buddy].species === 'capybara'; me.level = Math.max(1, Math.min(999, m.level | 0));
         broadcast(room, { t: 'look', player: publicPlayer(me) });
         break;
       }
       case 'catch': {
         const a = room.animals.get(m.id | 0);
         const reach = (PAW.TOOLS[m.tool] || PAW.TOOLS.net).reach;
-        if (!a || Math.hypot(a.x - me.x, a.y - me.y) > reach + 40) { send(ws, { t: 'miss', id: m.id }); break; }
+        if (!a || Math.hypot(a.x - me.x, a.y - me.y) > reach + 80) { send(ws, { t: 'miss', id: m.id }); break; }
         room.animals.delete(a.id);
-        send(ws, { t: 'caught', id: a.id, b: a.b });
-        broadcast(room, { t: 'gone', id: a.id, by: me.id, b: a.b }, ws);
+        send(ws, { t: 'caught', id: a.id, b: a.b, g: a.gold ? 1 : 0, x: Math.round(a.x), y: Math.round(a.y) });
+        broadcast(room, { t: 'gone', id: a.id, by: me.id, b: a.b, g: a.gold ? 1 : 0 }, ws);
         break;
       }
       case 'scoop': {
@@ -230,6 +318,26 @@ wss.on('connection', ws => {
         room.poops.delete(p.id);
         send(ws, { t: 'scooped', id: p.id, mine: true });
         broadcast(room, { t: 'scooped', id: p.id }, ws);
+        break;
+      }
+      case 'gift': {
+        const g = room.gifts.get(m.id | 0);
+        if (!g || Math.hypot(g.x - me.x, g.y - me.y) > 110) break;
+        room.gifts.delete(g.id);
+        broadcast(room, { t: 'gifted', id: g.id, by: me.id });
+        break;
+      }
+      case 'lure': {
+        const x = +m.x, y = +m.y;
+        if (!(Math.hypot(x - me.x, y - me.y) < 320) || now - me.lureAt < 1200) break;
+        me.lureAt = now;
+        room.lures.push({ x, y, until: clock() + 7 });
+        broadcast(room, { t: 'lure', x: Math.round(x), y: Math.round(y), by: me.id });
+        break;
+      }
+      case 'warp': {
+        const stop = PAW.STOPS.find(s => s.id === m.to);
+        if (stop) { me.x = stop.x; me.y = stop.y + 16; }
         break;
       }
       case 'chat': {
