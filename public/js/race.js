@@ -1,9 +1,19 @@
-// Pawville Pet Races: a one-button hurdle race. Tap or press Space to jump.
+// Pet Races: a one-button hurdle race. Tap or press Space to jump.
 (function () {
-const A = window.ART, P = window.PAW, FX = window.FX, SND = window.SND, { OUT, TAU } = A;
+const A = window.ART, FX = window.FX, SND = window.SND, { OUT, TAU } = A;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 const JUMP = 570, GRAV = 1700, CLEAR = 24;
+// Every breed can race: the original pets use their own artwork, the rest use ART.
+const speedOf = b => b < 24 ? [120, 140, 130, 78][kindOf(b)] : Math.min(210, 40 + paceOf(b) * 1.7);
+function drawRacer(c, x, y, b, d, mv, t, o) {
+  o = o || {};
+  if (b >= 24) return A.drawAnimal(c, x, y, wild[b - 24], d, mv, t, o);
+  const S = o.scale || 1, sq = o.squash || 1;
+  if (!o.noShadow) A.shadow(c, x, y + 1, 17 * S, 5 * S);
+  c.save(); c.translate(x, y - (o.z || 0) * S); c.scale(S * 0.62 / sq, S * 0.62 * sq); if (o.tilt) c.rotate(o.tilt * d);
+  drawPet(c, b, t, mv ? 1 : 0, d, o.mood === 'happy' ? 'happy' : 'normal', o.gold); c.restore();
+}
 const LANES = ['#ffcf8a', '#ffd99c', '#ffcf8a', '#ffd99c'], WORDS = ['1st!', '2nd!', '3rd!', '4th!'];
 let R = null, cv, c, W = 0, H = 0, DPR = 1, K = 1, raf = 0, last = 0;
 
@@ -16,8 +26,8 @@ function start(opts) {
   const cup = opts.cup, gap = 430, hurdles = []; let x = 900;
   for (let i = 0; i < cup.hurdles; i++) { hurdles.push({ x, hit: [0, 0, 0, 0] }); x += rnd(gap, gap + 210) * (cup.pace > 1 ? 0.94 : 1); }
   const stars = []; hurdles.forEach((h, i) => { if (i % 2 && hurdles[i + 1]) stars.push({ x: (h.x + hurdles[i + 1].x) / 2, got: false }); });
-  const runner = (p, lane, me) => ({ ...p, br: P.BREEDS[p.b], lane, me, d: 0, v: 0, z: 0, vz: 0, stumble: 0, boost: 0, next: 0, plan: null, buffer: 0, combo: 0, sq: 1, base: (285 + clamp(P.BREEDS[p.b].speed, 18, 220) * 0.12) * (me ? 1 : cup.pace * rnd(0.95, 1.03)), place: 0, t: Math.random() * 9 });
-  R = { cup, opts, len: x + 420, hurdles, stars, t: 0, count: 3.6, said: 4, finished: 0, over: 0, run: [runner(opts.rivals[0], 0), runner(opts.rivals[1], 1), runner(opts.rivals[2], 2), runner(opts.pet, 3, true)], parts: [], crowd: Array.from({ length: 60 }, (_, i) => ({ b: Math.floor(A.hash(i, 5) * 33), s: A.hash(5, i) })), jumped: false, flash: '' , flashT: 0 };
+  const runner = (p, lane, me) => ({ ...p, lane, me, d: 0, v: 0, z: 0, vz: 0, stumble: 0, boost: 0, next: 0, plan: null, buffer: 0, combo: 0, sq: 1, base: (285 + clamp(speedOf(p.b), 18, 220) * 0.12) * (me ? 1 : cup.pace * rnd(0.95, 1.03)), place: 0, t: Math.random() * 9 });
+  R = { cup, opts, len: x + 420, hurdles, stars, t: 0, count: 3.6, said: 4, finished: 0, over: 0, run: [runner(opts.rivals[0], 0), runner(opts.rivals[1], 1), runner(opts.rivals[2], 2), runner(opts.pet, 3, true)], parts: [], crowd: Array.from({ length: 60 }, (_, i) => ({ b: Math.floor(A.hash(i, 5) * 49), s: A.hash(5, i) })), jumped: false, flash: '' , flashT: 0 };
   size(); SND.set({ fast: true }); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 }
 function press() {
@@ -25,7 +35,7 @@ function press() {
   if (R.count > 0.5) return; me.buffer = 0.13; R.jumped = true;
 }
 addEventListener('keydown', e => { if (!R) return; if ([' ', 'ArrowUp', 'w', 'W', 'Enter'].includes(e.key) && !R.over) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(); } else if (e.key === 'Escape') { e.stopPropagation(); quit(); } else if (!R.over) e.stopPropagation(); }, true);
-document.addEventListener('DOMContentLoaded', () => { $('raceCv').addEventListener('pointerdown', press); $('raceQuit').addEventListener('click', quit); });
+$('raceCv').addEventListener('pointerdown', press); $('raceQuit').addEventListener('click', quit);
 function quit() { if (!R) return; const o = R.opts, done = R.over; stop(); if (!done && o.onQuit) o.onQuit(); }
 function stop() { cancelAnimationFrame(raf); R = null; $('race').hidden = true; SND.set({ fast: false }); }
 
@@ -79,7 +89,7 @@ function draw() {
   // sand, palms and the cheering crowd
   c.fillStyle = '#ffeab0'; c.fillRect(0, top - 62 * K, W, H); c.fillStyle = '#fff'; c.fillRect(0, top - 64 * K, W, 5 * K);
   for (let i = 0; i < 9; i++) { const q = 330, x = (((i * q - cam * 0.62) % (q * 9)) + q * 9) % (q * 9) - 140; c.save(); c.translate(x * K, top - 44 * K); c.scale(K, K); A.drawTree(c, { id: i, x: 0, y: 0, kind: 'palm', fruit: 'coconut' }, t, true, false, false); c.restore(); }
-  const cs = 62, first = Math.floor(cam / cs) - 1; for (let i = first; i * cs < cam + W / K + 60; i++) { const q = R.crowd[((i % 60) + 60) % 60], z = Math.abs(Math.sin(t * (4 + q.s * 3) + q.s * 9)) * (me.place ? 20 : 9); A.drawAnimal(c, X(i * cs + q.s * 20), top - 7 * K, P.BREEDS[q.b], i % 2 ? 1 : -1, false, t + q.s * 9, { scale: 0.86 * K, z, mood: q.s > 0.4 ? 'happy' : undefined, perched: true, noShadow: true }); }
+  const cs = 62, first = Math.floor(cam / cs) - 1; for (let i = first; i * cs < cam + W / K + 60; i++) { const q = R.crowd[((i % 60) + 60) % 60], z = Math.abs(Math.sin(t * (4 + q.s * 3) + q.s * 9)) * (me.place ? 20 : 9); drawRacer(c, X(i * cs + q.s * 20), top - 7 * K, q.b, i % 2 ? 1 : -1, false, t + q.s * 9, { scale: 0.86 * K, z, mood: q.s > 0.4 ? 'happy' : undefined, perched: true, noShadow: true }); }
   A.RR(c, -10, top - 14 * K, W + 20, 17 * K, 0, '#ff5a4d', 2.4); for (let i = Math.floor(cam / 120) - 1; i * 120 < cam + W / K + 120; i++) A.pawPrint(c, X(i * 120), top - 5.4 * K, 6 * K, '#fff');
   // lanes
   for (let l = 0; l < 4; l++) { c.fillStyle = LANES[l]; c.fillRect(0, top + laneH * l + 3 * K, W, laneH); c.fillStyle = 'rgba(214,140,60,.28)'; for (let i = Math.floor(cam / 90) - 1; i * 90 < cam + W / K + 90; i++) { const h = A.hash(i, l); c.beginPath(); c.ellipse(X(i * 90 + h * 60), top + laneH * (l + 0.2 + h * 0.6), (8 + h * 12) * K, (2.4 + h * 2.4) * K, 0, 0, TAU); c.fill(); } if (l) { c.fillStyle = '#fff'; c.fillRect(0, top + laneH * l, W, 4 * K); } }
@@ -97,7 +107,7 @@ function draw() {
     const r = R.run[l], x = X(r.d) + skew(l);
     if (r.me) { c.beginPath(); c.ellipse(x, y + 2, 38 * K, 12 * K, 0, 0, TAU); c.lineWidth = 4; c.strokeStyle = '#ffd23f'; c.stroke(); }
     if (r.boost > 0.05 && r.v > 100) { c.lineCap = 'round'; c.lineWidth = 5 * K; ['#ff5a6a', '#ffd23f', '#5ab8ff'].forEach((q, i) => { c.strokeStyle = q; c.globalAlpha = 0.75; c.beginPath(); c.moveTo(x - 32 * K, y - (12 + i * 11 + r.z) * K); c.lineTo(x - (66 + Math.sin(t * 30 + i) * 14) * K, y - (12 + i * 11 + r.z) * K); c.stroke(); }); c.globalAlpha = 1; }
-    A.drawAnimal(c, x, y, r.br, 1, r.v > 20 && r.z <= 0, r.t, { scale: 1.34 * K, z: r.z / 1.34, squash: r.sq, gold: r.gold, collar: ['#5ab8ff', '#6fdc7a', '#a97cff', '#ff5a6a'][l], perched: r.v < 20 || r.br.species === 'bird', flee: r.v > 340, mood: r.stumble > 0 ? 'scared' : r.place || r.boost > 0.4 ? 'happy' : 'run', tilt: r.z > 0 ? -r.vz / 3600 : r.stumble > 0 ? 0.3 : 0 });
+    drawRacer(c, x, y, r.b, 1, r.v > 20 && r.z <= 0, r.t, { scale: 1.34 * K, z: r.z / 1.34, squash: r.sq, gold: r.gold, collar: ['#5ab8ff', '#6fdc7a', '#a97cff', '#ff5a6a'][l], perched: true, flee: r.v > 340, mood: r.stumble > 0 ? 'scared' : r.place || r.boost > 0.4 ? 'happy' : 'run', tilt: r.z > 0 ? -r.vz / 3600 : r.stumble > 0 ? 0.3 : 0 });
     c.font = `700 ${Math.round(13 * K + 2)}px Fredoka, sans-serif`; c.textAlign = 'center'; const nm = r.me ? r.name : r.name, tw = c.measureText(nm).width + 16; A.RR(c, x - tw / 2, y + 7 * K, tw, 20 * K, 9, r.me ? '#ffd23f' : '#fff', 2); c.fillStyle = OUT; c.fillText(nm, x, y + 21.4 * K);
   }
   hudDraw(me, t);
@@ -112,7 +122,7 @@ function big(txt, x, y, s, col) { c.font = `700 ${s}px Fredoka, sans-serif`; c.t
 function hudDraw(me, t) {
   // progress bar with every racer on it
   const bw = Math.min(W * 0.56, 520), bx = W / 2 - bw / 2, by = W < 640 ? 92 : 32; A.RR(c, bx, by, bw, 16, 8, '#fff', 3); A.RR(c, bx + 3, by + 3, Math.max(8, (bw - 6) * clamp(me.d / R.len, 0, 1)), 10, 5, '#6fdc7a', 0);
-  for (const r of [...R.run].reverse().sort((a, b) => a.me - b.me)) A.drawAnimal(c, bx + bw * clamp(r.d / R.len, 0, 1), by + 13, r.br, 1, false, 1, { scale: r.me ? 0.7 : 0.48, noShadow: true, gold: r.gold, perched: true });
+  for (const r of [...R.run].reverse().sort((a, b) => a.me - b.me)) drawRacer(c, bx + bw * clamp(r.d / R.len, 0, 1), by + 13, r.b, 1, false, 1, { scale: r.me ? 0.7 : 0.48, noShadow: true, gold: r.gold, perched: true });
   const pos = me.place || R.run.filter(r => !r.me && (r.place || r.d > me.d)).length + 1; big(['1st', '2nd', '3rd', '4th'][pos - 1], 52, 58, 38, ['#ffd23f', '#e6ebf5', '#ffb27a', '#fff'][pos - 1]);
   if (R.count > 0) { const n = Math.ceil(R.count - 0.6), k = 1 + ((R.count - 0.6) % 1 + 1) % 1 * 0.7; big(n > 0 ? n : 'GO!', W / 2, H * 0.4, 96 * K * (n > 0 ? k : 1.25), n > 0 ? '#fff' : '#6fdc7a'); }
   if (R.flashT > 0) big(R.flash, W / 2, H * 0.3 - (0.9 - R.flashT) * 30, 54 * K * Math.min(1, (0.95 - R.flashT) * 9), R.flashCol);
@@ -121,3 +131,8 @@ function hudDraw(me, t) {
 function loop(now) { if (!R) return; const dt = Math.min(0.034, (now - last) / 1000); last = now; if (!R.over || R.parts.length) step(R.over ? dt * 0.6 : dt); if (R) { draw(); raf = requestAnimationFrame(loop); } }
 window.RACE = { start, stop, get active() { return !!R; }, get state() { return R; } };
 })();
+
+$('#crew').innerHTML=[1,13,43,31,46,24,17].map(b=>pic('dog',b)).join('');images();
+SND.set({sound:S.sound,music:S.music});checkSitter(true);save();init();moveButtons();
+if(/^#join=/i.test(location.hash||''))$('#splash p').textContent='Your friends are waiting for you!';
+$('[data-do="start"]').focus({preventScroll:true});

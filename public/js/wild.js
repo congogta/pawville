@@ -1,4 +1,4 @@
-// Pawville pets: every animal, drawn with code. Big heads, big eyes, bouncy walks.
+// Wild pets: every animal, drawn with code. Big heads, big eyes, bouncy walks.
 // Each animal is drawn facing right with the origin on the ground under it.
 (function () {
 const A = window.ART, { OUT, E, Ci, RR, RRp, poly, sh, mix, blob, shape, shadow, line, flower } = A;
@@ -65,126 +65,12 @@ function flopEar(c, x, y, s, w, h, col, rot) { c.save(); c.translate(x, y); c.ro
 function spots(c, list, col) { for (const [x, y, r, r2] of list) E(c, x, y, r, r2 || r * 0.85, col, 0); }
 
 // ================= DOGS =================
-const DOGS = {
-  Labrador: { ear: 'flop', leg: 8 }, Bulldog: { ear: 'fold', leg: 5, bw: 16, bh: 11.5 }, Greyhound: { ear: 'back', leg: 14, bw: 15, bh: 8, hr: 12.5 }, Dalmatian: { ear: 'flop', leg: 9 },
-  Corgi: { ear: 'big', leg: 4, bw: 17, bh: 10.5 }, Husky: { ear: 'point', leg: 8, iris: '#4fb0f0' }, Poodle: { ear: 'pouf', leg: 9 }, 'Shiba Inu': { ear: 'point', leg: 7 },
-};
-function dog(c, br, p, o) {
-  const n = br.name, D = DOGS[n], col = br.color, acc = br.accent, leg = D.leg, bw = D.bw || 15.5, bh = D.bh || 10.5, by = -leg - bh + 1;
-  const wag = sin(p.t * (p.mv ? 15 : 8)), hr = D.hr || 15, hx = 9, hy = by - bh - hr * 0.52 + 2 + p.bob;
-  const masked = n === 'Husky' || n === 'Shiba Inu' || n === 'Corgi';
-  // tail
-  if (n === 'Shiba Inu' || n === 'Husky') { c.save(); c.translate(-bw + 1, by - 5); c.rotate(-0.25 + wag * 0.16); blob(c, -2, -7, 7.5, 9, col, () => E(c, 1, -5, 4.5, 6.5, acc, 0)); c.restore(); }
-  else if (n === 'Poodle') { tube(c, 3.4, col, [[-bw + 3, by - 3], [-bw - 3, by - 8], [-bw - 4 + wag * 3, by - 14]]); blob(c, -bw - 4 + wag * 3.4, by - 17, 6.4, 6.4, acc); }
-  else if (n === 'Bulldog') tube(c, 3.6, col, [[-bw + 3, by - 4], [-bw - 2, by - 6], [-bw - 3, by - 8 + wag * 1.5]]);
-  else if (n === 'Corgi') blob(c, -bw + 0.5, by - 4, 4.6 + abs(wag) * 0.5, 4.6, acc);
-  else tube(c, n === 'Greyhound' ? 2.8 : 4.6, n === 'Dalmatian' ? col : col, [[-bw + 3, by - 2], [-bw - 9, by - 4 + wag * 2], [-bw - 8 + wag * 3, by - 15]]);
-  legs(c, p, [-bw + 7, bw - 9, -bw + 4, bw - 5], leg, n === 'Bulldog' ? 8 : n === 'Greyhound' ? 5 : 7, col, masked || n === 'Bulldog' ? acc : n === 'Poodle' ? null : sh(col, 1.25));
-  if (n === 'Poodle') for (const [i, x] of [[2, -bw + 4], [3, bw - 5]]) blob(c, x + swing(p, i) * 3.6, -5 - lift(p, i), 5, 4, acc, null, { hl: 0 });
-  // body
-  blob(c, 0, by, bw, bh, col, () => {
-    if (masked) E(c, 5, by + bh * 0.75, bw * 0.95, bh * 0.75, acc, 0);
-    if (n === 'Bulldog') { E(c, 8, by + 4, 9, 10, acc, 0); }
-    if (n === 'Labrador' || n === 'Greyhound') E(c, 6, by + bh * 0.8, bw * 0.7, bh * 0.55, sh(col, 1.3), 0);
-    if (n === 'Dalmatian') spots(c, [[-9, by - 4, 2.8], [-2, by - 7, 2.2], [-4, by + 2, 2.6], [3, by - 1, 2], [-12, by + 3, 2], [9, by + 6, 2.2]], acc);
-    if (n === 'Poodle') for (let i = -3; i <= 3; i++) for (let j = -1; j < 2; j++) { c.beginPath(); c.arc(i * 6 + (j & 1) * 3, by + j * 6, 3.6, Math.PI, 0); c.lineWidth = 1.2; c.strokeStyle = sh(col, 0.84); c.stroke(); }
-  });
-  if (o.collar) collar(c, hx - 1, hy + hr * 0.72, hr * 0.62, o.collar);
-  // ears behind the head
-  const flap = p.mv ? abs(sin(p.ph)) * 0.35 : sin(p.t * 1.3) > 0.96 ? 0.2 : 0;
-  if (D.ear === 'point') { pointEar(c, hx - 9, hy - 8, 1, 6.5, 13, col, '#ff9fa8', -0.22 - flap * 0.3); pointEar(c, hx + 9, hy - 8, -1, 6, 13, col, '#ff9fa8', 0.26 + flap * 0.3); }
-  if (D.ear === 'big') { pointEar(c, hx - 9, hy - 7, 1, 7.5, 18, col, '#ff9fa8', -0.3 - flap * 0.3); pointEar(c, hx + 10, hy - 7, -1, 7, 18, col, '#ff9fa8', 0.34 + flap * 0.3); }
-  if (D.ear === 'back') { flopEar(c, hx - 9, hy - 8, 1, 4, 7, sh(col, 0.82), 0.9 + flap); flopEar(c, hx + 9, hy - 8, -1, 4, 7, sh(col, 0.82), 0.9 + flap); }
-  // head
-  blob(c, hx, hy, hr, hr * 0.9, col, () => {
-    if (n === 'Husky') { E(c, hx + 2, hy + 8, hr * 0.95, hr * 0.66, acc, 0); E(c, hx - 4, hy - 1, 5.4, 6, acc, 0); E(c, hx + 8, hy - 1, 5.2, 6, acc, 0); poly(c, [[hx, hy - 14], [hx + 4, hy - 14], [hx + 3, hy], [hx + 1, hy]], acc, 0); }
-    if (n === 'Corgi') { poly(c, [[hx, hy - 15], [hx + 5, hy - 15], [hx + 7, hy + 4], [hx - 2, hy + 4]], acc, 0); E(c, hx + 2.5, hy + 9, 10, 8, acc, 0); }
-    if (n === 'Shiba Inu') { E(c, hx - 6, hy + 8, 9, 7, acc, 0); E(c, hx + 10, hy + 8, 8, 7, acc, 0); E(c, hx - 4.5, hy - 7.5, 2.4, 1.6, acc, 0); E(c, hx + 8.5, hy - 7.5, 2.4, 1.6, acc, 0); }
-    if (n === 'Dalmatian') spots(c, [[hx - 9, hy - 6, 2.6], [hx + 5, hy - 10, 2], [hx + 12, hy + 3, 1.8]], acc);
-    if (n === 'Bulldog') E(c, hx + 9, hy - 4, 8, 11, acc, 0);
-    if (n === 'Greyhound') poly(c, [[hx + 1, hy - 12], [hx + 4, hy - 12], [hx + 6, hy + 8], [hx - 1, hy + 8]], acc, 0);
-  });
-  // muzzle
-  const mx = hx + 3, my = hy + 5.5, light = masked ? acc : n === 'Dalmatian' || n === 'Poodle' ? '#ffffff' : sh(col, 1.38);
-  const open = p.mood === 'scared' ? 0.5 : p.mv || p.mood === 'happy' || sin(p.t * 0.7 + 1) > 0.2 ? 0.9 : 0;
-  if (n === 'Bulldog') { E(c, mx - 4.6, my + 2, 6, 5, '#fffaf2', LW - 0.3); E(c, mx + 4.6, my + 2, 5.8, 5, '#fffaf2', LW - 0.3); poly(c, [[mx - 5, my + 7], [mx - 4, my + 3.6], [mx - 3, my + 7]], '#fff', 1.1); poly(c, [[mx + 3, my + 7], [mx + 4, my + 3.6], [mx + 5, my + 7]], '#fff', 1.1); E(c, mx, my - 1.6, 3.4, 2.5, '#2a1a18', 0); E(c, mx - 1, my - 2.4, 1.2, 0.7, 'rgba(255,255,255,.75)', 0); }
-  else { E(c, mx, my + 1.4, n === 'Greyhound' ? 6 : 7.6, n === 'Greyhound' ? 6.4 : 5.6, light, 0); nose(c, mx, my - 1.6, 2.5, '#2a1a18', open); }
-  eyes(c, hx + 2.4, hy - 1.6, 6.6, n === 'Greyhound' ? 3.4 : 3.9, { ...p.eye, iris: D.iris });
-  cheeks(c, hx + 2.4, hy + 5, 10.6, 2.9);
-  if (D.ear === 'flop') { const ec = n === 'Dalmatian' ? acc : sh(col, 0.72); flopEar(c, hx - 11, hy - 9, 1, 4.8, 9, ec, 0.3 + flap); flopEar(c, hx + 13, hy - 9, -1, 4.4, 8.6, ec, 0.3 + flap); }
-  if (D.ear === 'fold') { flopEar(c, hx - 11, hy - 10, 1, 4.4, 4, sh(col, 0.78), 0.7); flopEar(c, hx + 11, hy - 10, -1, 4.2, 4, sh(col, 0.78), 0.7); }
-  if (D.ear === 'pouf') {
-    blob(c, hx - 13, hy + 1, 6, 8.6, acc); blob(c, hx + 15, hy + 1, 5.4, 8.2, acc);
-    for (const [x, y, r] of [[-6, -13, 6], [7, -13, 6], [0.5, -17, 7.6]]) blob(c, hx + x, hy + y, r, r * 0.92, acc);
-    E(c, hx + 9, hy - 12.5, 3.4, 2.6, '#ff7fb0', 1.6); E(c, hx + 14, hy - 14, 3.4, 2.6, '#ff7fb0', 1.6); Ci(c, hx + 11.4, hy - 13, 1.7, '#ffd23f', 1.3);
-  }
-}
 
 // ================= CATS =================
-const CATS = { Tabby: { iris: '#6cc04a' }, Siamese: { iris: '#5ab8f5' }, 'Black Cat': { iris: '#ffd84a' }, Persian: { iris: '#f5a02a', fluff: 1 }, 'Maine Coon': { iris: '#5ec48a', fluff: 1 } };
-function cat(c, br, p, o) {
-  const n = br.name, K = CATS[n], col = br.color, acc = br.accent, pt = n === 'Siamese' ? acc : col, by = -15.5, sw = sin(p.t * 2.6) * 4;
-  const hx = 8, hy = by - 13.5 + p.bob, fl = K.fluff;
-  tube(c, fl ? 9 : 5, pt, [[-10, by + 1], [-22, by + 2], [-28, by - 10 + sw], [-19 + sw * 0.4, by - 19]]);
-  if (n === 'Tabby' || n === 'Maine Coon') { c.lineWidth = 2.4; c.strokeStyle = n === 'Tabby' ? acc : sh(col, 0.66); for (const k of [0, 1]) { c.beginPath(); c.moveTo(-26 + k * 3 + sw * 0.2, by - 8 - k * 6); c.lineTo(-20 + k * 3 + sw * 0.2, by - 6 - k * 6); c.stroke(); } }
-  legs(c, p, [-7, 5, -10, 9], 7, 6.4, col, n === 'Siamese' ? acc : n === 'Black Cat' ? null : sh(col, 1.4));
-  blob(c, 0, by, 14, fl ? 10.4 : 9.4, col, () => {
-    if (n === 'Tabby') for (let i = -11; i <= 6; i += 5.4) line(c, 2.6, acc, [[i, by - 11], [i + 2.4, by - 5], [i, by + 1]], true);
-    if (n !== 'Black Cat') E(c, 6, by + 6, 9, 7, n === 'Tabby' ? '#ffe9c9' : fl ? acc : sh(col, 1.3), 0);
-  });
-  if (fl) { for (const [x, y, r] of [[2, 9, 6], [8, 11, 7], [14, 8, 5.4]]) blob(c, x, hy + y, r, r * 0.85, sh(acc, 1.2), null, { hl: 0 }); }
-  if (o.collar) collar(c, hx - 1, hy + 9.6, 8.6, o.collar);
-  const tw = sin(p.t * 1.7) > 0.95 ? 0.16 : 0;
-  pointEar(c, hx - 9.4, hy - 6, 1, 6.6, 14, pt, '#ff9fb0', -0.26 - tw); pointEar(c, hx + 9.4, hy - 6, -1, 6.2, 14, pt, '#ff9fb0', 0.3);
-  if (n === 'Maine Coon') { line(c, 2, OUT, [[hx - 12, hy - 18], [hx - 14, hy - 23]]); line(c, 2, OUT, [[hx + 13, hy - 18], [hx + 15, hy - 23]]); }
-  if (fl) { blob(c, hx - 13, hy + 4, 5.6, 6, n === 'Persian' ? col : acc, null, { hl: 0 }); blob(c, hx + 14, hy + 4, 5, 6, n === 'Persian' ? col : acc, null, { hl: 0 }); }
-  blob(c, hx, hy, 15.6, 13, col, () => {
-    if (n === 'Tabby') { for (const s of [-4, 1.6, 7]) line(c, 2.4, acc, [[hx + s, hy - 14], [hx + s, hy - 8]]); line(c, 2, acc, [[hx - 16, hy + 1], [hx - 10.5, hy + 2]]); line(c, 2, acc, [[hx + 16, hy + 1], [hx + 13, hy + 2]]); }
-    if (n === 'Siamese') E(c, hx + 2.4, hy + 5, 9, 7.6, acc, 0);
-    if (n === 'Maine Coon') { E(c, hx + 2.4, hy + 8, 9, 6, '#fff3dd', 0); for (const s of [-3, 2.4, 8]) line(c, 2.2, sh(col, 0.66), [[hx + s, hy - 14], [hx + s, hy - 8.6]]); }
-    if (n === 'Tabby') E(c, hx + 2.4, hy + 8, 7.6, 5, '#ffe9c9', 0);
-  });
-  eyes(c, hx + 2, hy - 0.4, 6.6, 4.4, { ...p.eye, iris: K.iris });
-  nose(c, hx + 2.4, hy + 4.6, 1.8, '#ff8fa8', p.mood === 'happy' ? 0.7 : p.mood === 'scared' ? 0.6 : 0);
-  whiskers(c, hx + 2.4, hy + 5.6, 9.4, n === 'Black Cat' ? '#c9c9d6' : null); cheeks(c, hx + 2, hy + 5, 10.4, 2.6);
-}
 
 // ================= RABBITS =================
-function rabbit(c, br, p, o) {
-  const n = br.name, col = br.color, acc = br.accent, k = n === 'Flemish Giant' ? 1.18 : 1, head = n === 'Dutch' ? acc : col;
-  c.scale(k, k);
-  const by = -11, hx = 7, hy = -25 + p.bob, fl = p.mv ? -0.25 - p.hop * 0.05 : sin(p.t * 1.9) > 0.93 ? 0.2 : 0;
-  blob(c, -13, -11, 5.4, 5.2, '#ffffff'); // tail
-  RR(c, 5 + (p.mv ? 2 : 0), -6, 7, 7, 3.4, n === 'Dutch' ? '#fff' : sh(col, 0.86), LW);
-  blob(c, 0, by, 13, 10.6, n === 'Dutch' ? acc : col, () => { if (n === 'Dutch') { c.fillStyle = '#fff'; c.fillRect(0, -24, 26, 30); } else E(c, 7, by + 5, 7, 8, sh(col, 1.4), 0); });
-  E(c, -5, -1.6, 7.6, 3.6, n === 'Dutch' ? '#fff' : col, LW); RR(c, 9, -7, 7, 8, 3.5, n === 'Dutch' ? '#fff' : sh(col, 1.15), LW);
-  if (o.collar) collar(c, hx, hy + 9.4, 8, o.collar);
-  if (n === 'Lionhead') for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; blob(c, hx + cos(a) * 13.4, hy + sin(a) * 11.4, 6, 5.6, acc, null, { hl: 0 }); }
-  if (n !== 'Holland Lop') for (const s of [-1, 1]) {
-    c.save(); c.translate(hx + s * 5, hy - 9); c.rotate(s * 0.14 + fl * (s < 0 ? 1.4 : 0.9)); blob(c, 0, -10.5, 4.9, 13, head, () => E(c, 0.6, -9.5, 2.5, 9, '#ffb0c0', 0), { hl: 0 }); c.restore();
-  }
-  blob(c, hx, hy, 14, 12.2, head, () => { if (n === 'Dutch') { poly(c, [[hx, hy - 14], [hx + 5, hy - 14], [hx + 8, hy + 3], [hx - 3, hy + 3]], '#fff', 0); E(c, hx + 2.4, hy + 8, 9.6, 7.6, '#fff', 0); } else E(c, hx + 2.4, hy + 8, 7.6, 5.6, sh(col, 1.45), 0); });
-  if (n === 'Holland Lop') { flopEar(c, hx - 11, hy - 8, 1, 5.2, 10.6, sh(col, 0.8), 0.22 - fl); flopEar(c, hx + 13, hy - 8, -1, 5, 10.4, sh(col, 0.8), 0.2 - fl); }
-  RR(c, hx + 0.7, hy + 8.2, 3.6, 3.8, 1, '#fff', 1.2);
-  eyes(c, hx + 2, hy - 0.6, 6.4, 4, p.eye); nose(c, hx + 2.4, hy + 4.4, 1.7, '#ff8fa8', 0); cheeks(c, hx + 2, hy + 4.6, 9.8, 2.7);
-}
 
 // ================= GUINEA PIGS AND HAMSTERS =================
-function guineapig(c, br, p, o) {
-  const n = br.name, col = br.color, acc = br.accent, y = -11.5 + p.bob * 0.5;
-  for (const x of [-9, -1, 8]) E(c, x + swing(p, x > 0 ? 3 : 2) * 2, -1.4, 4.2, 2.7, '#ffb8a8', 1.9);
-  if (n === 'Peruvian') { for (let i = -15; i <= 5; i += 5) blob(c, i, -3.6, 4.4, 5.2, acc, null, { hl: 0 }); }
-  E(c, -3.6, y - 10, 5, 4, sh(col, 0.72), LW, -0.4);
-  blob(c, 0, y, 17.6, 11.4, col, () => {
-    if (n === 'Abyssinian') { E(c, -9, y - 3, 8, 9, acc, 0); E(c, 10, y - 8, 5, 10, acc, 0); for (const [x, yy] of [[-9, y - 2], [-1, y + 4]]) { c.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; c.moveTo(x, yy); c.lineTo(x + cos(a) * 4, yy + sin(a) * 3.4); } c.lineWidth = 1.3; c.strokeStyle = 'rgba(80,40,20,.35)'; c.stroke(); } }
-    if (n === 'Peruvian') { poly(c, [[4, y - 12], [12, y - 12], [11, y + 2], [7, y + 2]], '#fff8e6', 0); for (let i = -15; i < 4; i += 4) line(c, 1.6, acc, [[i + 2, y - 9], [i, y], [i + 1, y + 10]], true); }
-    if (n === 'Teddy') { E(c, 9, y + 5, 9, 7, acc, 0); for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(-14 + (i % 5) * 5, y - 5 + (i > 4 ? 6 : 0), 2.4, Math.PI, 0); c.lineWidth = 1.2; c.strokeStyle = 'rgba(60,30,15,.3)'; c.stroke(); } }
-  });
-  E(c, 13, y - 9, 4, 3.6, sh(col, 0.72), LW, 0.5); E(c, 13, y - 8.6, 2, 1.8, '#ffb0b8', 0);
-  if (n === 'Abyssinian') poly(c, [[3, y - 10], [4, y - 17], [7, y - 12], [10, y - 17], [11, y - 9]], acc, 1.9);
-  if (o.collar) { E(c, -2, y - 12, 3.6, 2.6, o.collar, 1.6); E(c, 4, y - 12.6, 3.6, 2.6, o.collar, 1.6); Ci(c, 1, y - 12, 1.8, '#ffd23f', 1.3); }
-  eyes(c, 8, y - 1.4, 5, 3.5, p.eye); RR(c, 7.6, y + 5.8, 3.4, 3, 0.9, '#fff', 1.1); nose(c, 9.2, y + 2.8, 1.5, '#ff8fa0', 0); cheeks(c, 8.6, y + 3, 7.6, 2.4);
-}
 function hamster(c, br, p, o) {
   const col = br.color, acc = br.accent, y = -13 + p.bob * 0.6, chew = p.mv ? 0 : sin(p.t * 14) * 0.5;
   for (const x of [-6, 7]) E(c, x + swing(p, x > 0 ? 3 : 2) * 2.4, -1.4, 4.4, 2.6, '#ffb8a8', 1.9);
@@ -362,8 +248,8 @@ function unicorn(c, br, p, o) {
 }
 function pathHeart(c, x, y, s, col) { c.beginPath(); c.moveTo(x, y + s); c.bezierCurveTo(x - s * 2, y - s * 0.4, x - s, y - s * 1.6, x, y - s * 0.6); c.bezierCurveTo(x + s, y - s * 1.6, x + s * 2, y - s * 0.4, x, y + s); c.fillStyle = col; c.fill(); }
 
-const DRAW = { dog, cat, rabbit, guineapig, hamster, ferret, turtle, bird, frog, axolotl, penguin, fox, hedgehog, redpanda, capybara, crab, unicorn };
-const HOPS = { rabbit: 9, frog: 12 }, WIDE = { dog: 19, cat: 17, ferret: 22, capybara: 21, turtle: 19, unicorn: 19, crab: 19, fox: 17, redpanda: 17 };
+const DRAW = { hamster, ferret, turtle, bird, frog, axolotl, penguin, fox, hedgehog, redpanda, capybara, crab, unicorn };
+const HOPS = { frog: 12 }, WIDE = { ferret: 22, capybara: 21, turtle: 19, unicorn: 19, crab: 19, fox: 17, redpanda: 17 };
 const golds = new Map();
 function golden(br) {
   if (!golds.has(br.i)) golds.set(br.i, { ...br, color: mix(mix(br.color, '#ffffff', 0.15), '#ffc81f', 0.82), accent: mix(br.accent, '#fff0a8', 0.78) });
@@ -394,3 +280,4 @@ function drawAnimal(c, x, y, br, d, mv, t, o) {
 }
 Object.assign(A, { drawAnimal, eyes, cheeks, RAINBOW, pathHeart });
 })();
+

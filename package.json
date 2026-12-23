@@ -1,7 +1,7 @@
 {
   "name": "pawville",
-  "version": "1.0.0",
-  "description": "Pawville: a multiplayer pet catching and care game",
+  "version": "2.0.0",
+  "description": "Pawville: rescue, collect and care for pets, alone or with friends",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
