@@ -2,7 +2,7 @@
 // Only game state explicitly listed below is shared. Wallets and saves stay on each player's device.
 const skies=['sunny','windy','rainy','storm','snowy'];
 // The order the sky changes in when nobody picks. Sun or wind after rain brings a rainbow.
-const cycle=['sunny','rainy','windy','storm','sunny','snowy'],SKY_TIME=(+process.env.WEATHER_SECONDS||90)*1000,RAINBOW=55000;
+const cycle=['sunny','rainy','windy','storm','sunny','snowy'],SKY_TIME=(+process.env.WEATHER_SECONDS||240)*1000,RAINBOW=120000;
 const gestures=['wave','dance','cheer','love'];
 const number=(n,lo,hi,base=0)=>Number.isInteger(n)&&n>=lo&&n<=hi?n:base;
 const tidy=x=>typeof x==='string'?x.normalize('NFC').replace(/[\x00-\x1F\x7F-\x9F\u202A-\u202E\u2066-\u2069]/g,' ').trim():'';

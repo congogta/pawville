@@ -42,7 +42,7 @@ Private rooms can start a [Whereby](https://whereby.com) video call. Set the `WH
 | --- | --- |
 | `PORT` | Port to listen on. Default 3000. |
 | `WHEREBY_API_KEY` | Turns on video chat in private rooms. |
-| `WEATHER_SECONDS` | How long each kind of weather lasts in shared towns. Default 90. |
+| `WEATHER_SECONDS` | How long each kind of weather lasts in shared towns. Default 240. |
 
 ## Files
 
