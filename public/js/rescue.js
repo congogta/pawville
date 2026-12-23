@@ -118,7 +118,7 @@ function awardRescue(p){
  checkBadges();save();comboChip()
 }
 function meetFriend(b,pay,gold){
- reveal({ribbon:'New friend',b,gold,title:nameOf(b),text:breeds[b]+' • '+S.pets.length+' of '+breeds.length+' breeds',pay,note:perkOf(b)[0]+': '+perkOf(b)[1]});
+ reveal({ribbon:'New friend',b,gold,title:nameOf(b),text:breeds[b]+' • '+S.pets.length+' of '+breeds.length+' breeds',pay});
  const k=kindOf(b),kin=species[k];
  if(kin.ids.every(b=>pet(b))&&!S.sets.includes(k)){
   S.sets.push(k);const prize=150*kin.breeds.length+250;credit(prize);
@@ -132,14 +132,16 @@ const cards=[];let cardTimer=0,cardOpen=false;
 function reveal(card){cards.push(card);if(!cardOpen)nextCard()}
 function nextCard(){
  clearTimeout(cardTimer);const el=$('#reveal'),card=cards.shift();
+ document.body.classList.toggle('carded',!!card);
  if(!card){cardOpen=false;el.hidden=true;hud();return}
  cardOpen=true;el.hidden=false;
- el.innerHTML='<div class="rays"></div><div class="ribbon">'+esc(card.ribbon)+'</div><div class="face"></div>'+
-  (card.stars?'<div class="stars">'+[1,2,3].map(n=>'<i class="'+(n<=card.stars?'lit':'')+'" style="--n:'+n+'">'+ico('star',n===2?46:38)+'</i>').join('')+'</div>':'')+
-  '<h2>'+esc(card.title)+'</h2>'+(card.text?'<p>'+esc(card.text)+'</p>':'')+(card.pay?'<h3 class="green">+'+cash(card.pay)+'</h3>':'')+(card.note?'<p class="note">'+esc(card.note)+'</p>':'');
- $('#reveal .face').append(card.b>=0?portrait(card.gold?'gold':'dog',card.b,'happy'):Object.assign(document.createElement('div'),{innerHTML:ico(card.icon||'medal',104)}));
- el.style.animation='none';void el.offsetWidth;el.style.animation='';
- cardTimer=setTimeout(nextCard,card.time||(card.note||card.stars?4200:3000))
+ el.innerHTML='<div class="face"></div><div class="detail"><b class="ribbon">'+esc(card.ribbon)+'</b><h2>'+esc(card.title)+'</h2>'+(card.text?'<p>'+esc(card.text)+'</p>':'')+'</div>'+
+  (card.stars||card.pay?'<div class="prize">'+(card.stars?'<div class="stars">'+[1,2,3].map(n=>'<i class="'+(n<=card.stars?'lit':'')+'" style="--n:'+n+'">'+ico('star',22)+'</i>').join('')+'</div>':'')+(card.pay?'<h3 class="green">+'+cash(card.pay)+'</h3>':'')+'</div>':'');
+ $('#reveal .face').append(card.b>=0?portrait(card.gold?'gold':'dog',card.b,'happy'):Object.assign(document.createElement('div'),{innerHTML:ico(card.icon||'medal',42)}));
+ // Short and small, so the next chase is never hidden. A queue of cards moves faster.
+ const show=cards.length?1500:card.time||2200;
+ el.style.animation='none';void el.offsetWidth;el.style.animation='';el.style.setProperty('--show',show+'ms');
+ cardTimer=setTimeout(nextCard,show)
 }
 function comboChip(){
  const el=$('#combo'),on=combo.n>1&&time<combo.end;el.hidden=!on;if(!on)return;
@@ -339,7 +341,7 @@ function missionWon(){
  reveal({ribbon:m.big?'Super rescue':'Rescued',b:m.b,stars,title:m.stage.type==='litter'?'All five are safe!':m.name+' is safe!',text:S.run>1?S.run+' rescues in a row! +'+Math.min(5,S.run-1)*10+'% cash':stars===3?'So fast! Three stars!':'Great work, '+S.name+'!',pay:got});
  if(first)meetFriend(m.b,0);favorDone(m.b);
  const now=rankOf(S.stars);
- if(now>before){const prize=now*150;credit(prize);reveal({ribbon:'Rank up',icon:'badge',title:'You’re a '+ranks[now][1]+'!',text:'Calls pay more now.',pay:prize,time:3600});setTimeout(()=>SND.play('fanfare'),900)}
+ if(now>before){const prize=now*150;credit(prize);reveal({ribbon:'Rank up',icon:'badge',title:'You’re a '+ranks[now][1]+'!',text:'Calls pay more now.',pay:prize,time:2800});setTimeout(()=>SND.play('fanfare'),900)}
  checkBadges();save();nextCall=time+span(17,28);missionHud(true);hud()
 }
 function missionLost(){
@@ -589,7 +591,7 @@ function rainbow(c){
  const a=Math.min(1,rainbowEnd-time,time-rainbowEnd+rainbowLength)*.34,w=W/zoom,h=H/zoom,r=Math.max(w*.62,h*.8),x=camera.x+w*.08,y=camera.y+h*.42;
  c.save();c.globalAlpha=Math.max(0,a);c.lineCap='butt';ART.RAINBOW.forEach((col,i)=>{c.beginPath();c.arc(x,y,r-i*20,Math.PI,Math.PI*2);c.lineWidth=20;c.strokeStyle=col;c.stroke()});c.restore()
 }
-const rainbowLength=55;
+const rainbowLength=120;
 function afterRain(before,now){
  if(['rainy','storm'].includes(before)&&['sunny','windy'].includes(now)&&!coop.active){rainbowEnd=time+rainbowLength;setTimeout(()=>toast('A rainbow! Golden pets are out. Maybe a unicorn, too…','star',4200),1600);SND.play('newpet');if(!mission&&!offer)nextCall=Math.min(nextCall,time+6)}
 }

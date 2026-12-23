@@ -857,7 +857,7 @@ const shared={
  quest:['Your quest is “{goal}”. You’re at {progress} and the reward is {reward}.','You’ve got {progress} on “{goal}”. Finishing it earns {reward}!','Working toward “{goal}”? You’re at {progress}. The game pays {reward} when you finish.'],
  weather:['It’s {sky} out. {effect}.','Town weather report! {sky} today. {effect}.','Right now it’s {sky} in town and in the yards. {effect}.'],
  forecast:['{forecast} You can pick a sky with the weather icon.','{forecast} Open the weather menu to change it anytime.','{forecast} Tap the weather icon for the forecast.'],
- changeSky:['Tap the weather icon by Settings. Pick a sky or turn Auto weather on or off.','With Auto weather on, the sky changes every 90 seconds of play. Tap the weather icon to choose one now.','Try the weather button! A windy day gives you a boost going right. Turn off Auto weather to keep it.'],
+ changeSky:['Tap the weather icon by Settings. Pick a sky or turn Auto weather on or off.','With Auto weather on, the sky changes every four minutes of play. Tap the weather icon to choose one now.','Try the weather button! A windy day gives you a boost going right. Turn off Auto weather to keep it.'],
  speed:['Rain slows us by 12%, storms by 20% and snow by 25%. Wind pushes us to the right.','Want to race? Wind gives you a 22% boost heading right, but slows you down going left.','Sunshine means normal speed. In the snow, we all move a quarter slower.'],
  friends:['Tap Play together, then Play with friends, to create a private room. Share the code only with friends you know.','Have a room code? Tap Play together, enter a nickname and join with the code.','In a private room you can chat, send emotes and even start a video call. You share a town and keep your own pets and cash.'],
  gameName:['You’re {name}! That’s the name in your profile.','I know you as {name}. You can change your nickname by tapping your portrait.','Your rescue team name is {name}!'],
@@ -1013,7 +1013,7 @@ function reply(p,text,chat){
  const g=goal(),vars={calls:S.calls,stars:S.stars,name:S.name,who:palName(p),count:S.caught,pets:S.pets.length,cleaned:S.cleaned,houses:S.owned.length,
   cash:cash(S.money),pay:cash(payout()),rate:cash(income()),fruit:S.fruit[0]+S.fruit[1],goal:g.title,progress:g.done+'/'+g.num,reward:cash(g.reward),
   sky:weatherNames[S.weather].toLowerCase().replace('thunderstorm','a thunderstorm'),effect:weatherEffects[S.weather],
-  forecast:S.autoWeather?weatherNames[S.skies[0]]+' is next, in '+Math.ceil(S.weatherLeft)+' seconds of play.':'Auto weather is off. The sky will stay as it is.'};
+  forecast:S.autoWeather?weatherNames[S.skies[0]]+' is next, in '+(S.weatherLeft>90?'about '+Math.round(S.weatherLeft/60)+' minutes':Math.ceil(S.weatherLeft)+' seconds')+' of play.':'Auto weather is off. The sky will stay as it is.'};
  return line.replace(/\{(\w+)\}/g,(_,key)=>vars[key])
 }
 return {reply,choices};

@@ -72,7 +72,7 @@ Object.assign(art,{
 });
 const weatherNames={sunny:'Sunny',rainy:'Rainy',windy:'Windy',snowy:'Snowy',storm:'Thunderstorm'};
 // The forecast advances only while the town is playable.
-const weatherSpan=90;
+const weatherSpan=240;
 const weatherPace={sunny:1,rainy:.88,snowy:.75,storm:.8,windy:1};
 const weatherEffects={
  sunny:'Dry paths • Normal speed',
@@ -94,7 +94,7 @@ function weatherSpeed(x,d,p){
 }
 function showWeather(){
  if(coop.active&&!coop.isHost){
-  return modal('weather',coop.info.public?'Town weather':'Room weather','<div class="soft">'+ico(S.weather,54)+'<div class="detail"><h3>'+weatherNames[S.weather]+'</h3><p>'+weatherEffects[S.weather]+'</p></div></div><p>'+(coop.info.public?'Everyone in town shares the same sky. It changes by itself every minute and a half.':esc(coop.info.host)+' is the host and can change the weather for everyone.')+'</p>'+btn('close','Back to play','gold'))
+  return modal('weather',coop.info.public?'Town weather':'Room weather','<div class="soft">'+ico(S.weather,54)+'<div class="detail"><h3>'+weatherNames[S.weather]+'</h3><p>'+weatherEffects[S.weather]+'</p></div></div><p>'+(coop.info.public?'Everyone in town shares the same sky. It changes by itself every four minutes.':esc(coop.info.host)+' is the host and can change the weather for everyone.')+'</p>'+btn('close','Back to play','gold'))
  }
  const seconds=Math.ceil(S.weatherLeft);
  const status=S.autoWeather?'Next up • '+weatherNames[S.skies[0]]+' in '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' of play':'Your chosen weather will stay until you change it.';

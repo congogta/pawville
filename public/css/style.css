@@ -391,16 +391,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #call .who{width:96px;height:96px;border-radius:26px;border:3px solid var(--edge);background:#ffd1c2;flex:none;overflow:hidden}#call .who canvas{width:100%;height:100%}
 #call h3{font-size:24px;color:#c43a2e}#call p{margin:2px 0 9px;font-size:16px;color:#6a3b2a}#call .btn.gold{animation:urge .7s ease-in-out infinite alternate}
 #call kbd{margin:0 0 0 5px}#call.big{background:#fff3b8}#call.big h3{color:#a4540a}
-#reveal{left:50%;top:50%;translate:-50% -52%;width:min(330px,88%);padding:36px 20px 20px;border-radius:34px;background:#fffbea;border:5px solid var(--edge);box-shadow:inset 0 5px #fff,inset 0 -8px #f9d696,0 7px var(--edge),0 18px 40px #482c2366;text-align:center;pointer-events:auto;z-index:6;animation:pophere .5s cubic-bezier(.3,1.7,.5,1);cursor:pointer}
+#reveal{left:50%;top:calc(max(var(--pad),env(safe-area-inset-top)) + 64px);translate:-50% 0;display:flex;align-items:center;gap:11px;width:max-content;max-width:min(470px,calc(100% - 24px));padding:7px 17px 10px 8px;border-radius:26px;background:var(--ivory);border:3.5px solid var(--edge);box-shadow:inset 0 4px #fffef9,inset 0 -5px #f5d7a2,0 4px var(--edge),0 8px 0 #55350d30;text-align:left;pointer-events:auto;z-index:6;animation:dropin .3s cubic-bezier(.3,1.5,.5,1),liftout .2s ease-in calc(var(--show,2200ms) - 200ms) forwards;cursor:pointer}
+#reveal[hidden]{display:none}#hud.calling #reveal{top:calc(max(var(--pad),env(safe-area-inset-top)) + 146px)}
+@keyframes dropin{from{transform:translateY(-26px) scale(.9);opacity:0}}@keyframes liftout{to{transform:translateY(-16px);opacity:0}}
 @keyframes pophere{from{transform:scale(.4) rotate(-6deg);opacity:0}}
-#reveal .ribbon{position:absolute;left:50%;top:-24px;translate:-50% 0;background:#ff5a4d;color:#fff;border:4px solid var(--edge);border-radius:16px;padding:6px 20px 8px;font:700 25px/1 Fredoka,sans-serif;white-space:nowrap;box-shadow:0 4px var(--edge),inset 0 3px #ff9a84}
-#reveal .face{width:148px;height:148px;margin:0 auto 4px;border-radius:50%;background:#bfeaff;border:4px solid var(--edge);overflow:hidden;display:grid;place-items:center;position:relative}#reveal .face canvas{width:100%;height:100%}
-#reveal h2{font-size:28px;position:relative}#reveal p{position:relative;font-size:16px}#reveal h3{font-size:26px;position:relative;margin-top:3px}
-#reveal .note{background:#e3f7d6;border-radius:14px;padding:7px 10px;margin-top:9px;color:#2c6340;font-size:15px}
-#reveal .stars{display:flex;justify-content:center;align-items:flex-end;margin-top:-28px;position:relative}#reveal .stars i{filter:grayscale(1) brightness(1.25) opacity(.55)}
+#reveal .ribbon{justify-self:start;background:#ff5a4d;color:#fff;border-radius:10px;padding:2px 9px 3px;font:700 13.5px/1.15 Fredoka,sans-serif;white-space:nowrap}
+#reveal .face{flex:0 0 auto;width:60px;height:60px;border-radius:50%;background:#bfeaff;border:3px solid var(--edge);overflow:hidden;display:grid;place-items:center}#reveal .face div{line-height:0}#reveal .face canvas{width:100%;height:100%}
+#reveal .detail{display:grid;gap:2px;min-width:0}#reveal h2{font-size:20px;line-height:1.1}#reveal p{font-size:14px;line-height:1.2}#reveal h3{font-size:20px;line-height:1}
+#reveal .prize{display:grid;justify-items:center;gap:3px;flex:0 0 auto}#reveal .stars{display:flex}#reveal .stars i{line-height:0;filter:grayscale(1) brightness(1.25) opacity(.55)}
+.carded #notice{top:calc(max(var(--pad),env(safe-area-inset-top)) + 162px)}.carded #hud.calling #notice{top:calc(max(var(--pad),env(safe-area-inset-top)) + 244px)}
 #reveal .stars i.lit{filter:none;animation:starry .45s cubic-bezier(.3,1.9,.5,1) calc(var(--n)*.2s) backwards}@keyframes starry{from{transform:scale(0) rotate(-90deg)}}
-#reveal .rays{position:absolute;inset:0;border-radius:28px;overflow:hidden}
-#reveal .rays:before{content:'';position:absolute;left:50%;top:32%;width:640px;height:640px;margin:-320px;background:repeating-conic-gradient(#ffe9a0 0 12deg,#fffbea 12deg 24deg);animation:turn 24s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
 .speciesTabs.many{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .speciesTabs.many .speciesTab{border-radius:14px;padding:2px 0 4px}.speciesTabs.many .speciesTab canvas{width:46px;height:46px}.speciesTabs.many h3{font-size:12.5px;line-height:1.05;white-space:nowrap}.speciesTabs.many small{font-size:11.5px}
 .finder.byCall{background:#ffb9a6}
@@ -437,9 +437,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 @media(pointer:coarse){#moves small.key,#call kbd{display:none}}
 @media(min-width:721px){#side{gap:13px}}
-@media(max-height:560px){#side{gap:6px;top:45%}#side .circle{width:56px;height:56px}#side .label{font-size:16px;margin-top:-4px}#moves{right:calc(max(var(--pad),env(safe-area-inset-right)) + 205px);bottom:max(calc(var(--pad) + 12px),env(safe-area-inset-bottom))}#combo{bottom:calc(max(var(--pad),env(safe-area-inset-bottom)) + 100px);right:calc(max(var(--pad),env(safe-area-inset-right)) + 205px)}#mission{top:calc(var(--pad) + 52px);width:auto}#hud.calling #notice{top:calc(var(--pad) + 138px)}#call{bottom:max(14px,env(safe-area-inset-bottom))}#reveal{zoom:.72}#splash{gap:8px}#splash p{display:none}#logo{font-size:min(15.5vw,27vh)}#crew canvas{width:min(13vw,20vh)}#splash .btn{padding:8px 34px 13px;font-size:26px}}
+@media(max-height:560px){#side{gap:6px;top:45%}#side .circle{width:56px;height:56px}#side .label{font-size:16px;margin-top:-4px}#moves{right:calc(max(var(--pad),env(safe-area-inset-right)) + 205px);bottom:max(calc(var(--pad) + 12px),env(safe-area-inset-bottom))}#combo{bottom:calc(max(var(--pad),env(safe-area-inset-bottom)) + 100px);right:calc(max(var(--pad),env(safe-area-inset-right)) + 205px)}#mission{top:calc(var(--pad) + 52px);width:auto}#hud.calling #notice{top:calc(var(--pad) + 138px)}#call{bottom:max(14px,env(safe-area-inset-bottom))}#reveal,.carded #hud.calling #reveal{zoom:.8}#reveal{top:calc(var(--pad) + 60px)}#hud.calling #reveal{top:calc(var(--pad) + 158px)}.carded #notice{top:calc(var(--pad) + 134px)}#splash{gap:8px}#splash p{display:none}#logo{font-size:min(15.5vw,27vh)}#crew canvas{width:min(13vw,20vh)}#splash .btn{padding:8px 34px 13px;font-size:26px}}
 @media(max-width:500px){.speciesTabs.many{grid-template-columns:repeat(5,minmax(0,1fr))}.speciesTabs.many h3{font-size:11.5px}.speciesTabs.many .speciesTab canvas{width:42px;height:42px}.badgeCard .detail p{font-size:12px}.gearCard .narrow{min-width:70px}.day b{font-size:13px}#call .who{width:80px;height:80px}}
-@media(prefers-reduced-motion:reduce){#crew canvas,#catch.urgent,#call .btn.gold,#mission.low #mtime,#reveal .rays:before,#alarm.on{animation:none}}
+@media(prefers-reduced-motion:reduce){#crew canvas,#catch.urgent,#call .btn.gold,#mission.low #mtime,#alarm.on{animation:none}}
 
 /* ---------- Pawville: favors, wardrobe, yard shop, video ---------- */
 #favor{position:absolute;left:var(--pad);top:calc(max(var(--pad),env(safe-area-inset-top)) + 178px);display:flex;align-items:center;gap:7px;padding:3px 14px 3px 5px;border-radius:26px;font-weight:700;font-size:17px}
@@ -465,3 +465,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #video .bar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#ffd45d;color:#543123}#video .bar b{flex:1}
 #video .bar button{font:700 14px Fredoka,sans-serif;border-radius:12px;border:2px solid #704832;background:#fffbea;color:#543123;padding:5px 11px;cursor:pointer}
 #videoFrame{flex:1;width:100%;border:0;background:#1d1726}
+@media(max-width:720px){#reveal{top:calc(max(var(--pad),env(safe-area-inset-top)) + 146px)}#hud.calling #reveal{top:calc(max(var(--pad),env(safe-area-inset-top)) + 192px)}.carded #notice,.carded #hud.calling #notice{top:calc(max(var(--pad),env(safe-area-inset-top)) + 284px)}}
