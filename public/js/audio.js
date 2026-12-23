@@ -1,4 +1,4 @@
-// Pawville sound: a cheerful tune, animal voices and sound effects, all made with Web Audio (no files).
+// Sound: a cheerful tune, animal voices and sound effects, all made with Web Audio (no files).
 (function () {
 let ac = null, master, musicBus, sfxBus, noiseBuf;
 const st = { sound: true, music: true, night: false, fast: false };
@@ -39,6 +39,7 @@ const FXS = {
   fanfare: t => { arp(t, [523, 523, 523, 698], 0.12, { type: 'square', v: 0.06, d: 0.18 }); arp(t + 0.48, [698, 880, 1047], 0, { type: 'square', v: 0.05, d: 0.55 }); arp(t, [262, 262, 262, 349], 0.12, { v: 0.14, d: 0.2 }); },
   beep: t => tone(523, t, 0.16, { type: 'square', v: 0.07 }), go: t => tone(1047, t, 0.5, { type: 'square', v: 0.08 }), bump: t => { tone(180, t, 0.2, { to: 70, v: 0.26 }); noise(t, 0.1, { f: 500, v: 0.14 }); }, boost: t => arp(t, [660, 990, 1320], 0.04, { type: 'square', v: 0.045, d: 0.12 }),
   thunder: t => { noise(t, 1.7, { f: 190, to: 50, v: 0.34, type: 'lowpass', a: 0.04 }); noise(t + 0.25, 1.2, { f: 120, to: 45, v: 0.24, type: 'lowpass', a: 0.1 }); }, bus: t => { tone(330, t, 0.2, { type: 'square', v: 0.07 }); tone(415, t, 0.2, { type: 'square', v: 0.07 }); tone(330, t + 0.26, 0.32, { type: 'square', v: 0.07 }); tone(415, t + 0.26, 0.32, { type: 'square', v: 0.07 }); },
+  ring: t => { for (const d of [0, 0.42]) { tone(880, t + d, 0.2, { type: 'square', v: 0.055 }); tone(1175, t + d + 0.2, 0.2, { type: 'square', v: 0.055 }); } },
   sad: t => arp(t, [392, 349, 311], 0.15, { v: 0.12, d: 0.3 }), click: t => tone(700, t, 0.05, { v: 0.08 }), buy: t => { arp(t, [784, 988, 1319], 0.06, { type: 'square', v: 0.05, d: 0.16 }); noise(t + 0.18, 0.14, { f: 6000, v: 0.05 }); }, munch: t => { for (let i = 0; i < 3; i++) noise(t + i * 0.13, 0.07, { f: 1100 + i * 200, v: 0.16 }); }, bath: t => { for (let i = 0; i < 6; i++) tone(500 + Math.random() * 700, t + i * 0.07, 0.09, { to: 1500, type: 'sine', v: 0.07 }); },
 };
 const VOICES = {
@@ -53,7 +54,7 @@ const VOICES = {
 function play(k) { if (!st.sound || !init()) return; try { (FXS[k] || FXS.click)(ac.currentTime + 0.005); } catch (e) {} }
 function voice(sp) { if (!st.sound || !init()) return; try { (VOICES[sp] || VOICES.dog)(ac.currentTime + 0.01); } catch (e) {} }
 
-// ---------- the Pawville tune ----------
+// ---------- the tune ----------
 const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, hz = s => (s === '.' ? 0 : 440 * 2 ** ((N[s[0]] + (+s[1] + 1) * 12 - 69) / 12));
 const tune = s => s.trim().split(/\s+/).map(hz);
 const PA = tune('E5 . G5 . A5 G5 . E5  C5 . E5 . D5 C5 . A4  A4 . C5 . F5 E5 . C5  D5 . . B4 D5 . G5 .  E5 . G5 . A5 G5 . C6  B5 . A5 . G5 E5 . C5  F5 . A5 G5 . E5 D5 .  C5 . . G4 C5 . . .');
@@ -75,3 +76,4 @@ function note(i, t) {
 }
 window.SND = { init, set, play, voice, state: st };
 })();
+

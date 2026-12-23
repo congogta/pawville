@@ -1,4 +1,4 @@
-// Pawville effects: particles, comic words, flying coins, balloons in the sky and little living things.
+// Effects: particles, comic words, flying coins, balloons in the sky and little living things.
 (function () {
 const A = window.ART, { OUT, TAU } = A;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,3 +91,4 @@ function drawCloudShadows(c, view, amount) { if (amount <= 0) return; c.fillStyl
 
 window.FX = { calm, add, burst, dust, confetti, hearts, ring, splash, word, float, update, drawGroundParts, drawParts, drawWords, flyCoins, drawCoins, ambient, drawFlies, drawCloudShadows, rnd, pick, CONFETTI };
 })();
+

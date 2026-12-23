@@ -1,125 +1,70 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Pawville</title>
-<meta name="description" content="Pawville: a cartoon town full of runaway pets. Catch them, collect them all, race them, take care of them, and play with friends.">
-<meta name="theme-color" content="#5cc0fa">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#a9dc62"><meta name="description" content="Rescue, collect and care for 57 breeds of animals in one cartoon world. Explore the town, beach and woods, race, dress up and play with friends."><title>Pawville</title>
+<meta name="claude:search" content="Pawville is a game about rescuing and raising pets in a cartoon town with a beach and woods. Answer timed rescue calls, catch golden pets, do favors for neighbors, race, dig for treasure and dress up. Collect 57 breeds across 17 kinds of animals, buy six homes, decorate the backyard and play with friends.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-<canvas id="game"></canvas>
-
-<header id="hud">
-  <button id="profileCard" data-panel="profile" aria-label="Your profile">
-    <canvas id="portrait" aria-hidden="true"></canvas>
-    <span class="pinfo">
-      <span class="pname"><span id="pname">You</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="#ffc94d" stroke="#3b2a20" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
-      <span class="plv">Lv. <b id="level">1</b><i class="bar"><i id="xpbar"></i></i></span>
-    </span>
-  </button>
-  <div class="pill money" id="moneyPill" title="Money">
-    <i class="coin"><svg viewBox="0 0 24 24"><g fill="#c9781a"><ellipse cx="12" cy="15" rx="4.5" ry="3.8"/><circle cx="6.5" cy="10" r="2"/><circle cx="10" cy="6.8" r="2"/><circle cx="14" cy="6.8" r="2"/><circle cx="17.5" cy="10" r="2"/></g></svg></i>
-    <span>$<span id="money">0</span></span>
-    <button class="plus" data-panel="shop" aria-label="Open the shop">+</button>
-  </div>
-  <button id="quest" data-panel="map" aria-label="Current goal">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z" fill="#ffc94d" stroke="#3b2a20" stroke-width="1.6" stroke-linejoin="round"/></svg>
-    <span class="qinfo"><b id="questText">Catch 3 pets</b><span class="qrow"><i class="bar"><i id="questBar"></i></i><span id="questNum">0/3</span><em id="questPay">$25</em></span></span>
-  </button>
-  <button id="req" data-panel="map" aria-label="Lost pet" hidden><canvas id="reqCv" aria-hidden="true"></canvas><b id="reqText"></b></button>
-  <div class="pill streak" id="streakPill" hidden title="Catch streak bonus"><i id="streakBar"></i><span id="streak">x1.0</span></div>
-  <div id="event" hidden><span id="eventIco" aria-hidden="true"></span><b id="eventText"></b><span id="eventTime">1:15</span></div>
-</header>
-
-<div id="top">
-  <button id="location" data-panel="room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z" fill="#ff7a59" stroke="#3b2a20" stroke-width="1.8"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg><span id="locName">Pawville</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="#3b2a20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <div id="clockPill"><span id="clockIco"></span><span id="clock">Day</span></div>
-</div>
-<div id="splash" role="status" hidden><span id="splashIco" aria-hidden="true"></span><b id="splashTitle"></b><span id="splashSub"></span></div>
-
-<div id="tr">
-  <button class="round" id="weatherBtn" aria-label="Weather"><span id="weatherIco"></span><span id="weatherName" class="sr">Sunny</span></button>
-  <button class="round" id="soundBtn" aria-label="Sound on"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#5a8fd6" stroke="#3b2a20" stroke-width="1.8" stroke-linejoin="round"/><path id="soundWaves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#3b2a20" stroke-width="2" stroke-linecap="round"/></svg></button>
-  <button class="round" data-panel="profile" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.5 4.8v-2.6l-2.3-.5a6.8 6.8 0 0 0-.7-1.7l1.3-2-1.8-1.8-2 1.3a6.8 6.8 0 0 0-1.7-.7L12.8 3h-2.6l-.5 2.3a6.8 6.8 0 0 0-1.7.7l-2-1.3-1.8 1.8 1.3 2a6.8 6.8 0 0 0-.7 1.7l-2.3.5v2.6l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.8 1.8 2-1.3c.5.3 1.1.5 1.7.7l.5 2.3h2.6l.5-2.3c.6-.2 1.2-.4 1.7-.7l2 1.3 1.8-1.8-1.3-2c.3-.5.5-1.1.7-1.7z" fill="#b8b2c8" stroke="#3b2a20" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
-</div>
-
-<button id="mini" data-panel="map" aria-label="Open the map"><canvas id="miniCv" aria-hidden="true"></canvas></button>
-
-<nav id="menu">
-  <button data-panel="home"><canvas data-icon="pets" aria-hidden="true"></canvas><span>My Pets</span></button>
-  <button data-panel="album"><canvas data-icon="album" aria-hidden="true"></canvas><span>Album</span><em id="albumNum">0/46</em></button>
-  <button data-panel="realty"><canvas data-icon="homes" aria-hidden="true"></canvas><span>Homes</span></button>
-  <button data-panel="shop"><canvas data-icon="shop" aria-hidden="true"></canvas><span>Shop</span></button>
-  <button data-panel="room"><canvas data-icon="friends" aria-hidden="true"></canvas><span>Friends</span></button>
-  <button data-panel="video" id="videoBtn"><canvas data-icon="video" aria-hidden="true"></canvas><span>Video</span></button>
-</nav>
-
-<section id="chat">
-  <div id="log" aria-live="polite"></div>
-  <form id="chatForm" autocomplete="off">
-    <input id="chatInput" maxlength="120" placeholder="Say something nice..." aria-label="Chat message">
-    <button>Send</button>
-  </form>
+<body><main id="game">
+<canvas id="world" aria-label="Pawville town. Walk with WASD or the arrow keys. Click a pet or press E to catch it."></canvas>
+<div id="alarm"></div>
+<div id="hud" class="waiting">
+<section id="top">
+<button class="tile" id="profile" aria-label="Your profile" data-do="profile"><div id="avatar"></div><div class="about"><div class="line"><span id="username">Riley</span><i data-icon="edit" data-size="17"></i></div><div class="xp"><span id="lvl">Lv. 1</span><div class="meter"><div id="xp"></div></div></div></div></button>
+<button id="cash" class="tile" data-do="wallet" aria-label="Cash and offline earnings"><i data-icon="coin" data-size="41"></i><span id="money">$0</span><span class="plus"><i data-icon="plus" data-size="25"></i></span></button>
 </section>
-<div id="emotes" hidden></div>
-<div id="bl">
-  <button class="round big" id="chatToggle" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.3L4.5 20l1.2-3.6C4 15 3 13 3 11c0-4 4-7 9-7z" fill="#5fb8f0" stroke="#3b2a20" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8.5" cy="11" r="1.3" fill="#fff"/><circle cx="12" cy="11" r="1.3" fill="#fff"/><circle cx="15.5" cy="11" r="1.3" fill="#fff"/></svg></button>
-  <button class="round big" id="emoteToggle" aria-label="Emotes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffd84a" stroke="#3b2a20" stroke-width="1.8"/><circle cx="9" cy="10" r="1.3" fill="#3b2a20"/><circle cx="15" cy="10" r="1.3" fill="#3b2a20"/><path d="M8 14q4 4 8 0" fill="none" stroke="#3b2a20" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button id="quest" class="tile" data-do="quest"><i data-icon="star" data-size="39"></i><div class="objective"><span id="qtitle"></span><div class="line"><div class="meter"><div id="qbar"></div></div><span id="qcount"></span></div></div></button>
+<button id="place" class="tile" data-do="map"><i data-icon="pin" data-size="29"></i><span id="location">Town square</span><i data-icon="down" data-size="19"></i></button>
+<div id="opts"><button class="tile circle" data-do="weather" aria-label="Change weather" title="Weather" id="climate"></button><button class="tile circle" data-do="sound" aria-label="Toggle sound" id="volume"></button><button class="tile circle" data-do="settings" aria-label="Settings"><i data-icon="settings" data-size="30"></i></button></div>
+<button id="favor" class="tile" data-do="favor" hidden></button>
+<div id="mission" class="tile" hidden><i id="micon"></i><div class="detail"><b id="mtitle"></b><small id="mtip" aria-live="polite"></small><div class="meter"><div id="mbar"></div></div></div><span id="mtime"></span></div>
+<div id="side">
+<button data-do="hq" id="hq"><div class="tile circle"><i data-icon="badge" data-size="50"></i></div><div class="label">Rescue</div></button>
+<button data-do="dogs" id="mydogs"><div class="tile circle"><canvas id="pup" width="140" height="140"></canvas><span id="ready"></span></div><div class="label">My Pets</div></button>
+<button data-do="homes"><div class="tile circle"><i data-icon="house" data-size="48"></i></div><div class="label">Homes</div></button>
+<button data-do="basket" id="basket"><div class="tile circle"><i data-icon="basket" data-size="48"></i><small id="fruitcount" hidden></small></div><div class="label">Fruit</div></button>
 </div>
+<section id="foot"><button data-do="chat" class="tile circle" aria-label="Chat"><i data-icon="chat" data-size="37"></i><span id="unread"></span></button><button class="tile circle" data-do="emotes" aria-label="Emotes"><i data-icon="smile" data-size="39"></i></button><button id="partyButton" class="tile" data-do="party" aria-label="Play together" title="Play together"><i data-icon="friends" data-size="40"></i><span id="partyCaption">Play together</span></button></section>
+<div id="hint"><span id="keyhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click to move</span><span id="taphelp">Tap to move</span></div>
+<button id="catch" data-do="catch" class="tile"><i data-icon="net" data-size="57"></i><span>Catch</span><kbd>E</kbd></button>
+<div id="combo" hidden></div>
+<div id="moves"><button class="tile" id="treat" data-do="treat" aria-label="Toss a treat" title="Toss a treat"><i data-icon="treat" data-size="38"></i><small id="treats">3</small><small class="key">Q</small></button><button class="tile" id="dash" data-do="dash" aria-label="Dash" title="Dash"><i data-icon="dash" data-size="38"></i><small class="key">Shift</small></button><button class="tile" id="jump" data-do="jump" aria-label="Jump" title="Jump"><i data-icon="jump" data-size="38"></i><small class="key">Space</small></button></div>
+<div id="call" role="alertdialog" aria-label="Rescue call" hidden></div>
+<div id="reveal" data-do="reveal" role="status" hidden></div>
+<div id="notice" aria-live="polite"></div></div></main>
+<div id="veil" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="title"></div></div>
+<div id="video" hidden><div class="bar"><b>Video chat</b><button id="videoMin">Minimize</button><button id="videoClose">Leave call</button></div><iframe id="videoFrame" title="Video chat" allow="camera; microphone; fullscreen; speaker; display-capture; autoplay; compute-pressure"></iframe></div>
+<div id="race" hidden><canvas id="raceCv" aria-label="Pet race. Tap or press Space to jump."></canvas><button id="raceQuit" class="btn">Leave race</button><div id="raceCard" hidden></div></div>
+<div id="splash"><div id="crew"></div><h1 id="logo"><span>Paw</span><span>ville</span></h1><p>Rescue, collect and care for every pet!</p><button class="btn gold" data-do="start">Start</button></div>
+<script src="js/art.js"></script>
+<script src="js/wild.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/kids.js"></script>
+<script src="js/dogs.js"></script>
+<script src="js/cats.js"></script>
+<script src="js/rabbits.js"></script>
+<script src="js/guinea-pigs.js"></script>
+<script src="js/houses.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/lines.js"></script>
+<script src="js/jo.js"></script>
+<script src="js/sitter.js"></script>
+<script src="js/cleanup.js"></script>
+<script src="js/fruit.js"></script>
+<script src="js/bathroom.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/together.js"></script>
+<script src="js/away.js"></script>
+<script src="js/rescue.js"></script>
+<script src="js/places.js"></script>
+<script src="js/race.js"></script>
 
-<div id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>or click to move</span><kbd class="wide">Space</kbd><span>to jump</span></div>
-<div id="joystick" aria-hidden="true"><div id="knob"></div></div>
-<div id="skills">
-  <button class="skill" id="treatBtn" aria-label="Toss a treat"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-35 20 20)"><path d="M12 16.5a4.5 4.5 0 1 0-5 3.5 4.5 4.5 0 1 0 5 3.5h16a4.5 4.5 0 1 0 5-3.5 4.5 4.5 0 1 0-5-3.5z" fill="#ffe0a0" stroke="#3b2a20" stroke-width="2.6" stroke-linejoin="round"/></g></svg><span>Treat</span><em id="treatNum">3</em><kbd>Q</kbd></button>
-  <button class="skill" id="dashBtn" aria-label="Dash"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M23 4L9 23h9l-3 13 16-20h-10z" fill="#ffd23f" stroke="#3b2a20" stroke-width="2.6" stroke-linejoin="round"/></svg><span>Dash</span><kbd>Shift</kbd></button>
-  <button class="skill" id="jumpBtn" aria-label="Jump"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5l13 14h-7v9H14v-9H7z" fill="#6fdc7a" stroke="#3b2a20" stroke-width="2.6" stroke-linejoin="round"/><path d="M12 34h16" stroke="#3b2a20" stroke-width="3.4" stroke-linecap="round"/></svg><span>Jump</span><kbd>Space</kbd></button>
-</div>
-<button id="actionBtn"><span id="actionIco" aria-hidden="true"></span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 34L20 20" stroke="#3b2a20" stroke-width="6" stroke-linecap="round"/><path d="M8 34L20 20" stroke="#b07848" stroke-width="3" stroke-linecap="round"/><ellipse cx="26" cy="13" rx="10" ry="9" fill="#fff" stroke="#3b2a20" stroke-width="4"/><ellipse cx="26" cy="13" rx="10" ry="9" fill="none" stroke="#5a8fd6" stroke-width="2"/><path d="M20 9h12M19 13h14M20 17h12M23 5v16M27 4v18M31 6v14" stroke="#3b2a20" stroke-width=".8" opacity=".5"/></svg><span id="actionLabel">Catch</span><kbd>E</kbd></button>
-
-<div id="toast" role="status"></div>
-
-<button id="reveal" hidden aria-label="New pet found"><span class="new">New friend!</span><canvas id="revealCv" aria-hidden="true"></canvas><b id="revealName"></b><span id="revealStars"></span><span id="revealSub"></span></button>
-
-<div id="panel" hidden>
-  <div class="card">
-    <button class="close" id="closePanel" aria-label="Close">×</button>
-    <div id="panelBody"></div>
-  </div>
-</div>
-
-<div id="videoWrap" hidden>
-  <div class="vbar"><b>Video chat</b><span id="videoRoom"></span><button id="videoMin">Minimize</button><button id="videoClose">Leave call</button></div>
-  <iframe id="videoFrame" title="Video chat" allow="camera; microphone; fullscreen; speaker; display-capture; autoplay; compute-pressure"></iframe>
-</div>
-
-<div id="race" hidden>
-  <canvas id="raceCv"></canvas>
-  <button id="raceQuit" class="b alt">Leave race</button>
-  <div id="raceCard" hidden></div>
-</div>
-
-<div id="start">
-  <canvas id="startArt" aria-hidden="true"></canvas>
-  <div class="startCard">
-    <h1 aria-label="Pawville"><span>P</span><span>a</span><span>w</span><span>v</span><span>i</span><span>l</span><span>l</span><span>e</span></h1>
-    <p>Pets are loose all over town! Catch them, collect them all, and make them your best friends.</p>
-    <label>Your name <input id="startName" maxlength="16" placeholder="Pick a nickname"></label>
-    <p class="small">Use a nickname, not your real name.</p>
-    <button id="startBtn" class="big">Play!</button>
-  </div>
-</div>
-
-<script src="data.js"></script>
-<script src="art.js"></script>
-<script src="pets.js"></script>
-<script src="fx.js"></script>
-<script src="audio.js"></script>
-<script src="race.js"></script>
-<script src="game.js"></script>
-</body>
-</html>
+</body></html>
