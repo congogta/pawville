@@ -66,3 +66,21 @@ node scripts/bundle.mjs pawville.html
 ## Saves
 
 Progress is saved in the browser. **Settings** has a backup code to move it to another device. Saves from the first version of Pawville and from Animal Rescue load by themselves.
+
+## Songbird bubbles
+
+A second, separate game lives in `public/bubbles/`: a calm single-player bubble shooter made for older players. Start the server and open http://localhost:3000/bubbles/, or open `public/bubbles/index.html` as a file.
+
+An elephant blows bubbles. Matching three of the same color and shape pops them, and popping next to a songbird sets it free. Free every bird to finish the level.
+
+- **It gets harder slowly.** 60 levels in six places. New colors, rows that come down, stones and frosty bubbles arrive one at a time, each with a short explanation.
+- **Easy to see and use.** Large bubbles with a shape for every color, big buttons, three text sizes, a line that shows where the bubble will go, and a setting to aim first and then press a button.
+- **No pressure.** No timer. Hints and undo are unlimited, and a lost level can always be carried on.
+- **Progress stays in the browser,** apart from Pawville's saves.
+
+| File | What's in it |
+| --- | --- |
+| `js/logic.js` | Rules, levels, aiming and hints. Runs without a browser. `plan()` holds everything that makes a level harder |
+| `js/art.js` | All pictures, drawn as SVG |
+| `js/sound.js` | Sound effects |
+| `js/game.js` | Board, controls, saves and windows |

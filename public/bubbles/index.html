@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Songbird bubbles</title>
+<meta name="claude:search" content="A relaxed bubble shooter for one player on phone, tablet or PC. A friendly elephant blows bubbles, and matching three of the same color and shape pops them and frees the songbirds inside the honeycomb. 60 levels start easy and get harder slowly across illustrated places such as a garden, orchard, seaside and snowy village. Large bubbles, big buttons, hints, undo, no timer. Also called bubble pop or bubble shooter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div><h1>Songbird bubbles</h1><p id="name"></p></div>
+    <p id="left"><span id="leftPic" aria-hidden="true"></span><b id="n">0</b> <span id="nWord">birds to free</span></p>
+    <button id="bMenu" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
+  </header>
+  <p id="msg" role="status">Loading the garden…</p>
+  <main>
+    <h2 class="vh">Game board</h2>
+    <div id="scene" aria-hidden="true"></div>
+    <canvas id="board" tabindex="0" role="application" aria-label="Bubble board" aria-describedby="how"></canvas>
+    <p class="vh" id="how">Left and right arrows aim. Space or up arrow blows the bubble. S swaps bubbles, H gives a hint and U undoes the last bubble.</p>
+    <p id="rows" hidden><span id="rowsT"></span></p>
+  </main>
+  <section id="tools" aria-label="Game controls">
+    <button id="shoot" type="button" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg><span>Blow bubble</span></button>
+    <button id="hint" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.500h4M8.800 15c-.3-1.600-2.800-3-2.800-6.400a6 6 0 0 1 12 0c0 3.400-2.500 4.800-2.800 6.400Z"/></svg><span>Hint</span></button>
+    <button id="undo" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3.500 8.500 8 13M4 8.500h10a6 6 0 0 1 0 12H8"/></svg><span>Undo</span></button>
+    <button id="swap" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg><span>Swap</span></button>
+    <button id="rain" type="button" hidden><i class="pic" id="rainPic" aria-hidden="true"></i><span>Rainbow <b id="rainN"></b></span></button>
+    <button id="fire" type="button" hidden><i class="pic" id="firePic" aria-hidden="true"></i><span>Firework <b id="fireN"></b></span></button>
+  </section>
+</div>
+
+<dialog id="menu" aria-labelledby="menuT">
+  <div class="top"><h2 id="menuT">Menu</h2><button type="button" data-close>Close</button></div>
+  <div class="in list">
+    <button class="go main" id="mBack" type="button" data-close>Back to the game</button>
+    <button class="go" id="mAgain" type="button">Start this level again</button>
+    <button class="go" id="mLevels" type="button">Choose a level</button>
+    <button class="go" id="mBirds" type="button">My bird book</button>
+    <button class="go" id="mHelp" type="button">How to play</button>
+    <button class="go" id="mSet" type="button">Settings</button>
+  </div>
+</dialog>
+
+<dialog id="levels" aria-labelledby="levelsT">
+  <div class="top"><h2 id="levelsT">Choose a level</h2><button type="button" data-close>Close</button></div>
+  <div class="in"><p class="soft" id="levelsP"></p><div id="places"></div></div>
+</dialog>
+
+<dialog id="book" aria-labelledby="bookT">
+  <div class="top"><h2 id="bookT">My bird book</h2><button type="button" data-close>Close</button></div>
+  <div class="in"><p class="soft" id="bookP"></p><div id="flock"></div></div>
+</dialog>
+
+<dialog id="help" aria-labelledby="helpT">
+  <div class="top"><h2 id="helpT">How to play</h2><button type="button" data-close>Close</button></div>
+  <div class="in">
+    <p>Free all the songbirds to finish the level. There is no timer, so take as long as you like.</p>
+    <div class="demo"><div class="pic" id="d1"></div><p><b>Aim and let go.</b> Touch where you want the bubble to go. A dotted line shows its path. Slide to adjust, then let go.</p></div>
+    <div class="demo"><div class="pic" id="d2"></div><p><b>Match three.</b> Three or more of the same color and shape pop when they touch.</p></div>
+    <div class="demo"><div class="pic" id="d3"></div><p><b>Free the birds.</b> Pop a bubble next to a bird and it flies away. Birds with nothing holding them up are free too.</p></div>
+    <h3>Changed your mind?</h3>
+    <p>Slide your finger back down to the elephant and let go. No bubble is used.</p>
+    <h3>If you get stuck</h3>
+    <ul><li><b>Hint</b> shows a good place to aim with a gold line.</li><li><b>Undo</b> takes back your last bubble.</li><li><b>Swap</b> changes to the bubble that is waiting. Tapping the elephant does the same.</li></ul>
+    <p>Use them as often as you like. Your game is saved in this browser, so you can stop at any time.</p>
+    <div id="helpMore"></div>
+    <h3>Playing with a keyboard</h3>
+    <dl class="keys"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Aim. Hold <kbd>Shift</kbd> for small steps</dd><dt><kbd>Space</kbd></dt><dd>Blow the bubble</dd><dt><kbd>S</kbd> <kbd>H</kbd> <kbd>U</kbd></dt><dd>Swap, hint and undo</dd><dt><kbd>Esc</kbd></dt><dd>Close a window</dd></dl>
+  </div>
+</dialog>
+
+<dialog id="set" aria-labelledby="setT">
+  <div class="top"><h2 id="setT">Settings</h2><button type="button" data-close>Close</button></div>
+  <div class="in">
+    <p class="soft">Changes happen straight away.</p>
+    <fieldset><legend>How to blow a bubble</legend>
+      <label class="opt"><input type="radio" name="fire" id="sGo" value="go"><span>Aim and let go<small>The bubble leaves when you lift your finger or click</small></span></label>
+      <label class="opt"><input type="radio" name="fire" id="sBtn" value="btn"><span>Aim, then press a button<small>Steadier: nothing leaves until you press “Blow bubble”</small></span></label>
+    </fieldset>
+    <fieldset><legend>Text size</legend>
+      <label class="opt"><input type="radio" name="text" id="tM" value="m"><span>Standard</span></label>
+      <label class="opt"><input type="radio" name="text" id="tL" value="l"><span style="font-size:1.25em">Large</span></label>
+      <label class="opt"><input type="radio" name="text" id="tX" value="xl"><span style="font-size:1.5em">Extra large</span></label>
+    </fieldset>
+    <fieldset><legend>How hard it is</legend>
+      <label class="opt"><input type="checkbox" id="oEasy"><span>Relaxed play<small>New rows never come down</small></span></label>
+      <label class="opt"><input type="checkbox" id="oShort"><span>Short aiming line<small>For an extra challenge</small></span></label>
+    </fieldset>
+    <fieldset><legend>Comfort</legend>
+      <label class="opt"><input type="checkbox" id="oShapes"><span>Shapes on the bubbles<small>Helps to tell the colors apart</small></span></label>
+      <label class="opt"><input type="checkbox" id="oPlain"><span>Plain background<small>Hides the scenery</small></span></label>
+      <label class="opt"><input type="checkbox" id="oSound"><span>Sounds<small>Soft pops, chimes and birdsong</small></span></label>
+      <label class="opt"><input type="checkbox" id="oMove"><span>Movement<small>Falling bubbles, flying birds and petals</small></span></label>
+    </fieldset>
+  </div>
+</dialog>
+
+<dialog id="fresh" aria-labelledby="freshT">
+  <div class="hero" id="freshPic" aria-hidden="true"></div>
+  <div class="in"><h2 id="freshT"></h2><p id="freshP"></p><button class="go main" type="button" data-close id="freshGo">Got it</button></div>
+</dialog>
+
+<dialog id="won" aria-labelledby="wonT">
+  <div class="hero" id="wonPic"></div>
+  <div class="in"><h2 id="wonT">Well done!</h2><p id="wonP"></p><div id="wonNew"></div>
+    <div class="row"><button class="go main" id="next" type="button"></button><button class="go" id="same" type="button">Play this level again</button></div></div>
+</dialog>
+
+<dialog id="lost" aria-labelledby="lostT">
+  <div class="top"><h2 id="lostT">The bubbles reached the elephant</h2></div>
+  <div class="in"><p>This happens to everyone. Carry on and the elephant will blow the lowest bubbles away, or start the level again.</p>
+    <div class="row"><button class="go main" id="carry" type="button">Carry on</button><button class="go" id="lUndo" type="button">Undo last bubble</button><button class="go" id="retry" type="button">Start level again</button></div></div>
+</dialog>
+
+<script src="js/logic.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
